@@ -6,5 +6,5 @@ import kotlinx.serialization.Serializable
 data class FieldError(
     val field: String,
     val code: String,
-    val message: String
+    val message: String,
 )

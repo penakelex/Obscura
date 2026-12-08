@@ -13,15 +13,25 @@ fun Route.healthRouting() {
     get("/health") {
         val healthy = DatabaseManager.isHealthy()
         call.respondText(
-            text = Json.encodeToString(
-                HealthResponse(
-                    status = if (healthy) "ok" else "unhealthy",
-                    uptimeSeconds = DatabaseManager.uptimeSeconds()
-                )
-            ),
+            text =
+                Json.encodeToString(
+                    HealthResponse(
+                        status =
+                            if (healthy) {
+                                "ok"
+                            } else {
+                                "unhealthy"
+                            },
+                        uptimeSeconds = DatabaseManager.uptimeSeconds(),
+                    ),
+                ),
             contentType = ContentType.Application.Json,
-            status = if (healthy) HttpStatusCode.OK
-            else HttpStatusCode.ServiceUnavailable
+            status =
+                if (healthy) {
+                    HttpStatusCode.OK
+                } else {
+                    HttpStatusCode.ServiceUnavailable
+                },
         )
     }
 }

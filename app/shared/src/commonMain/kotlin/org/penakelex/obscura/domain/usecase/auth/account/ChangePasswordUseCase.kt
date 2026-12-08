@@ -4,6 +4,7 @@ import co.touchlab.kermit.Logger
 import org.penakelex.obscura.contract.rest.common.auth.KeysetData
 import org.penakelex.obscura.data.crypto.CryptoProvider
 import org.penakelex.obscura.data.crypto.KeyDeriver
+import org.penakelex.obscura.data.crypto.toDerivedKeys
 import org.penakelex.obscura.data.storage.AccountKeyStorage
 import org.penakelex.obscura.domain.exception.ValidationException
 import org.penakelex.obscura.domain.repository.AuthRepository
@@ -21,56 +22,61 @@ class ChangePasswordUseCase(
 
     suspend operator fun invoke(
         currentPassword: String,
-        newPassword: String
+        newPassword: String,
     ) {
-        val errors = buildList {
-            if (currentPassword.isBlank()) {
-                add(ValidationError.CurrentPasswordBlank())
+        validateInput(currentPassword, newPassword)
+
+        val currentKeyset =
+            authRepository.getCurrentKeyset() ?: throw IllegalStateException("No keyset available")
+
+        val salt = Base64.decode(currentKeyset.salt)
+        val currentKeys = keyDeriver.deriveKey(currentPassword, salt).toDerivedKeys()
+        val newKeys = keyDeriver.deriveKey(newPassword, salt).toDerivedKeys()
+
+        val newEncryptedKeyset =
+            cryptoProvider.reEncryptKeyset(
+                currentEncryptedKeyset = currentKeyset.encryptedKeyset,
+                currentMasterKey = currentKeys.masterKey,
+                newMasterKey = newKeys.masterKey,
+            )
+
+        authRepository.changePassword(
+            currentAuthHash = Base64.encode(currentKeys.authKey),
+            newAuthHash = Base64.encode(newKeys.authKey),
+            newKeyset =
+                KeysetData(
+                    salt = currentKeyset.salt,
+                    encryptedKeyset = newEncryptedKeyset,
+                ),
+        )
+
+        accountKeyStorage.saveMasterKey(newKeys.masterKey)
+        logger.i { "Password changed successfully" }
+    }
+
+    private fun validateInput(
+        currentPassword: String,
+        newPassword: String,
+    ) {
+        val errors =
+            buildList {
+                if (currentPassword.isBlank()) {
+                    add(ValidationError.CurrentPasswordBlank())
+                }
+
+                InputValidator.validatePassword(newPassword)?.let(::add)
+
+                if (currentPassword.isNotBlank() &&
+                    newPassword.isNotBlank() &&
+                    currentPassword == newPassword
+                ) {
+                    add(ValidationError.PasswordsMatch())
+                }
             }
-            addAll(InputValidator.validatePassword(newPassword))
-            if (currentPassword.isNotBlank() &&
-                newPassword.isNotBlank() &&
-                currentPassword == newPassword
-            ) {
-                add(ValidationError.PasswordsMatch())
-            }
-        }
+
         if (errors.isNotEmpty()) {
             throw ValidationException(errors)
         }
-
-        val currentKeyset = authRepository.getCurrentKeyset()
-            ?: throw IllegalStateException("No keyset available")
-
-        val salt = Base64.decode(currentKeyset.salt)
-
-        val currentDerived = keyDeriver.deriveKey(currentPassword, salt)
-        val currentAuthKey = currentDerived.copyOfRange(0, 32)
-        val currentMasterKey = currentDerived.copyOfRange(32, 64)
-
-        val newDerived = keyDeriver.deriveKey(newPassword, salt)
-        val newAuthKey = newDerived.copyOfRange(0, 32)
-        val newMasterKey = newDerived.copyOfRange(32, 64)
-
-        val newEncryptedKeyset = cryptoProvider.reEncryptKeyset(
-            currentEncryptedKeyset = currentKeyset.encryptedKeyset,
-            currentMasterKey = currentMasterKey,
-            newMasterKey = newMasterKey
-        )
-
-        val newKeysetData = KeysetData(
-            salt = currentKeyset.salt,
-            encryptedKeyset = newEncryptedKeyset
-        )
-
-        authRepository.changePassword(
-            currentAuthHash = Base64.encode(currentAuthKey),
-            newAuthHash = Base64.encode(newAuthKey),
-            newKeyset = newKeysetData
-        )
-
-        accountKeyStorage.saveMasterKey(newMasterKey)
-        logger.i { "Password changed successfully" }
     }
 
     private companion object {

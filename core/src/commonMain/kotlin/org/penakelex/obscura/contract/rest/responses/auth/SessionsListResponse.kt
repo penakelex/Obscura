@@ -5,5 +5,5 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class SessionsListResponse(
     val sessions: List<SessionInfo>,
-    val totalCount: Int
+    val totalCount: Int,
 )

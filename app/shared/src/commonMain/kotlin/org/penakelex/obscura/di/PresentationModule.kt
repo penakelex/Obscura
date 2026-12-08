@@ -12,75 +12,77 @@ import org.penakelex.obscura.presentation.screens.notes.list.NotesListViewModel
 import org.penakelex.obscura.presentation.screens.sessions.SessionsViewModel
 import org.penakelex.obscura.presentation.screens.settings.SettingsViewModel
 
-val presentationModule: Module = module {
-    viewModel {
-        LoginViewModel(
-            loginUseCase = get(),
-            navigator = get(),
-        )
-    }
+val presentationModule: Module =
+    module {
+        viewModel {
+            LoginViewModel(
+                loginUseCase = get(),
+                navigator = get(),
+            )
+        }
 
-    viewModel {
-        RegisterViewModel(
-            registerUseCase = get(),
-            navigator = get()
-        )
-    }
+        viewModel {
+            RegisterViewModel(
+                registerUseCase = get(),
+                navigator = get(),
+            )
+        }
 
-    viewModel {
-        NotesListViewModel(
-            observeNotesUseCase = get(),
-            deleteNoteUseCase = get(),
-            syncNotesUseCase = get(),
-            syncNotesRestUseCase = get(),
-            getSettingsUseCase = get(),
-            authRepository = get<AuthRepository>(),
-            navigator = get(),
-        )
-    }
+        viewModel {
+            NotesListViewModel(
+                observeNotesUseCase = get(),
+                deleteNoteUseCase = get(),
+                restoreNoteUseCase = get(),
+                syncNotesUseCase = get(),
+                syncNotesRestUseCase = get(),
+                getSettingsUseCase = get(),
+                authRepository = get<AuthRepository>(),
+                navigator = get(),
+            )
+        }
 
-    viewModel { (noteId: String?) ->
-        NoteEditorViewModel(
-            noteId = noteId,
-            createNoteUseCase = get(),
-            updateNoteUseCase = get(),
-            getNoteUseCase = get(),
-            getSettingsUseCase = get(),
-            syncNotesUseCase = get(),
-            navigator = get(),
-        )
-    }
+        viewModel { parameters ->
+            NoteEditorViewModel(
+                noteId = parameters.getOrNull<String>(),
+                createNoteUseCase = get(),
+                updateNoteUseCase = get(),
+                getNoteUseCase = get(),
+                getSettingsUseCase = get(),
+                syncNotesUseCase = get(),
+                navigator = get(),
+            )
+        }
 
-    viewModel {
-        SettingsViewModel(
-            getSettingsUseCase = get(),
-            setThemeModeUseCase = get(),
-            setDefaultCipherTypeUseCase = get(),
-            toggleAutoSyncUseCase = get(),
-            syncNotesRestUseCase = get(),
-            logoutUseCase = get(),
-            logoutAllUseCase = get(),
-            observeSession = get(),
-            navigator = get(),
-        )
-    }
+        viewModel {
+            SettingsViewModel(
+                getSettingsUseCase = get(),
+                setThemeModeUseCase = get(),
+                setDefaultCipherTypeUseCase = get(),
+                toggleAutoSyncUseCase = get(),
+                syncNotesRestUseCase = get(),
+                logoutUseCase = get(),
+                logoutAllUseCase = get(),
+                observeSession = get(),
+                navigator = get(),
+            )
+        }
 
-    viewModel {
-        AccountViewModel(
-            getProfileUseCase = get(),
-            changePasswordUseCase = get(),
-            changeEmailUseCase = get(),
-            deleteAccountUseCase = get(),
-            logoutUseCase = get(),
-            logoutAllUseCase = get(),
-            checkUnsyncedNotesUseCase = get(),
-        )
-    }
+        viewModel {
+            AccountViewModel(
+                getProfileUseCase = get(),
+                changePasswordUseCase = get(),
+                changeEmailUseCase = get(),
+                deleteAccountUseCase = get(),
+                logoutUseCase = get(),
+                logoutAllUseCase = get(),
+                checkUnsyncedNotesUseCase = get(),
+            )
+        }
 
-    viewModel {
-        SessionsViewModel(
-            listSessionsUseCase = get(),
-            revokeSessionUseCase = get(),
-        )
+        viewModel {
+            SessionsViewModel(
+                listSessionsUseCase = get(),
+                revokeSessionUseCase = get(),
+            )
+        }
     }
-}

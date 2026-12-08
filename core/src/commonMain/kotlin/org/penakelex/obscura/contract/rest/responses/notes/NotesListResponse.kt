@@ -8,5 +8,5 @@ data class NotesListResponse(
     val totalCount: Int,
     val limit: Int,
     val offset: Int,
-    val hasMore: Boolean
+    val hasMore: Boolean,
 )

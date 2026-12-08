@@ -9,6 +9,8 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,7 +31,9 @@ import org.penakelex.obscura.presentation.components.common.ObscuraSnackbarHostS
 import org.penakelex.obscura.presentation.components.dialogs.ConfirmDialog
 import org.penakelex.obscura.presentation.screens.notes.list.components.NotesListContent
 import org.penakelex.obscura.presentation.screens.notes.list.components.NotesListTopBar
+import org.penakelex.obscura.presentation.util.event.SnackbarAction
 import org.penakelex.obscura.presentation.util.event.UiEvent
+import org.penakelex.obscura.presentation.util.event.toDisplayLabel
 
 @Composable
 fun NotesListScreen(
@@ -39,9 +43,7 @@ fun NotesListScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     val deleteConfirmTitle = stringResource(Res.string.delete_note)
-    val deleteConfirmMessage = stringResource(
-        Res.string.delete_note_confirm,
-    )
+    val deleteConfirmMessage = stringResource(Res.string.delete_note_confirm)
     val confirmText = stringResource(Res.string.delete)
     val cancelText = stringResource(Res.string.cancel)
 
@@ -51,13 +53,38 @@ fun NotesListScreen(
         viewModel.events.collect { event ->
             when (event) {
                 is UiEvent.ShowSnackbar -> {
-                    snackbarHostState.showSnackbar(
-                        message = event.message,
-                    )
+                    val actionLabel = event.action?.toDisplayLabel()
+                    val result =
+                        snackbarHostState.showSnackbar(
+                            message = event.message,
+                            actionLabel = actionLabel,
+                            duration =
+                                if (event.action == SnackbarAction.Undo) {
+                                    SnackbarDuration.Long
+                                } else {
+                                    SnackbarDuration.Short
+                                },
+                        )
+
+                    when (event.action) {
+                        SnackbarAction.Undo -> {
+                            when (result) {
+                                SnackbarResult.ActionPerformed -> viewModel.undoLastDelete()
+                                SnackbarResult.Dismissed -> viewModel.onUndoDismissed()
+                            }
+                        }
+
+                        SnackbarAction.Retry -> {
+                            if (result == SnackbarResult.ActionPerformed) {
+                                viewModel.onManualSync()
+                            }
+                        }
+
+                        SnackbarAction.OpenDetails, null -> {}
+                    }
                 }
 
-                is UiEvent.Navigate, UiEvent.NavigateBack -> {
-                }
+                is UiEvent.Navigate, is UiEvent.NavigateBack -> {}
             }
         }
     }
@@ -145,22 +172,22 @@ private fun NotesListScreenContent(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,
-                        contentDescription = stringResource(
-                            Res.string.create_note,
-                        ),
+                        contentDescription = stringResource(Res.string.create_note),
                     )
                 }
             }
         },
     ) { padding ->
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding),
         ) {
-            when {
-                state.isLoading -> FullScreenLoading()
-                else -> NotesListContent(
+            if (state.isLoading) {
+                FullScreenLoading()
+            } else {
+                NotesListContent(
                     state = state,
                     onNoteClick = onNoteClick,
                     onNoteLongClick = onNoteLongClick,
@@ -168,7 +195,7 @@ private fun NotesListScreenContent(
                     onSwipeDelete = onSwipeDelete,
                     onToggleNoteSelection = onToggleNoteSelection,
                     onDismissCorruptedBanner =
-                        onDismissCorruptedBanner,
+                    onDismissCorruptedBanner,
                 )
             }
         }

@@ -6,5 +6,5 @@ data class RateLimitResult(
     val allowed: Boolean,
     val remaining: Int,
     val retryAfter: Duration?,
-    val limit: Int
+    val limit: Int,
 )

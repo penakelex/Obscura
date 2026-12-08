@@ -24,17 +24,16 @@ fun App() {
 
     LaunchedEffect(Unit) {
         val session = tokenStorage.sessionFlow.value
+
         if (session != null) {
-            println("Account boot strap result: ${accountBootstrap()}")
+            accountBootstrap()
         } else {
             guestCryptoManager.initializeGuestMode()
         }
     }
 
     ObscuraTheme {
-        Scaffold(
-            snackbarHost = { ObscuraSnackbarHost(snackbarHostState) }
-        ) { padding ->
+        Scaffold(snackbarHost = { ObscuraSnackbarHost(snackbarHostState) }) { padding ->
             ObscuraNavHost(
                 snackbarHostState = snackbarHostState,
                 modifier = Modifier.padding(padding),

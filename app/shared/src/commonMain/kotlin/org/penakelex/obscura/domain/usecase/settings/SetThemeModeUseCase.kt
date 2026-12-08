@@ -6,7 +6,5 @@ import org.penakelex.obscura.domain.model.settings.ThemeMode
 class SetThemeModeUseCase(
     private val settingsGateway: SettingsGateway,
 ) {
-    suspend operator fun invoke(mode: ThemeMode) {
-        settingsGateway.setThemeMode(mode)
-    }
+    suspend operator fun invoke(mode: ThemeMode) = settingsGateway.setThemeMode(mode)
 }

@@ -1,0 +1,56 @@
+# Конфигурация detekt
+# buildUponDefaultConfig = true: здесь только переопределения дефолта
+
+build:
+  maxIssues: 0
+  excludeCorrectable: false
+
+config:
+  validation: true
+  warningsAsErrors: false
+
+style:
+  # Длинные строки логов и SQL-запросов в проекте неизбежны
+  MaxLineLength:
+    active: true
+    maxLineLength: 100
+    excludeCommentStatements: true
+  MagicNumber:
+    active: true
+    ignoreEnums: true
+
+complexity:
+  LongMethod:
+    active: true
+    threshold: 80
+    # Compose-экраны — декларативные деревья, длина не показатель сложности
+    ignoreAnnotated: ['Composable']
+  TooManyFunctions:
+    active: true
+    thresholdInFiles: 15
+    thresholdInClasses: 15
+
+naming:
+  FunctionNaming:
+    active: true
+    ignoreAnnotated: ['Composable']
+
+exceptions:
+  TooGenericExceptionCaught:
+    active: true
+    exceptionNames:
+      - ArrayIndexOutOfBoundsException
+      - Error
+      - Exception
+      - IllegalMonitorStateException
+      - NullPointerException
+      - IndexOutOfBoundsException
+      - RuntimeException
+    # Проект осознанно ловит Exception на границах слоёв
+    ignoreAnnotated: []
+  SwallowedException:
+    active: false
+
+coroutines:
+  GlobalCoroutineUsage:
+    active: false

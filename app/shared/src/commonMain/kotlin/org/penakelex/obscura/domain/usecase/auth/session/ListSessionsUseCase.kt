@@ -6,6 +6,5 @@ import org.penakelex.obscura.domain.repository.AuthRepository
 class ListSessionsUseCase(
     private val authRepository: AuthRepository,
 ) {
-    suspend operator fun invoke(): List<SessionInfo> =
-        authRepository.listSessions()
+    suspend operator fun invoke(): List<SessionInfo> = authRepository.listSessions()
 }

@@ -30,25 +30,28 @@ fun DeleteAccountDialog(
     isOperationInProgress: Boolean,
     onConfirm: (
         currentPassword: String,
-        onFieldError: (UiError?) -> Unit
+        onFieldError: (UiError?) -> Unit,
     ) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val currentPassword = remember { mutableStateOf("") }
-    val currentPasswordError = remember {
-        mutableStateOf<UiError?>(null)
-    }
+    val currentPasswordError = remember { mutableStateOf<UiError?>(null) }
 
     LaunchedEffect(currentPassword.value) {
         currentPasswordError.value = null
     }
 
-    val isConfirmEnabled = currentPassword.value.isNotBlank() &&
+    val isConfirmEnabled =
+        currentPassword.value.isNotBlank() &&
             !isOperationInProgress &&
             currentPasswordError.value == null
 
     AlertDialog(
-        onDismissRequest = { if (!isOperationInProgress) onDismiss() },
+        onDismissRequest = {
+            if (!isOperationInProgress) {
+                onDismiss()
+            }
+        },
         title = {
             Text(
                 text = stringResource(Res.string.delete_account_title),
@@ -59,14 +62,10 @@ fun DeleteAccountDialog(
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(
-                    ObscuraDimens.Padding.m,
-                ),
+                verticalArrangement = Arrangement.spacedBy(ObscuraDimens.Padding.m),
             ) {
                 Text(
-                    text = stringResource(
-                        Res.string.delete_account_confirm,
-                    ),
+                    text = stringResource(Res.string.delete_account_confirm),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -75,8 +74,7 @@ fun DeleteAccountDialog(
                     value = currentPassword.value,
                     onValueChange = { currentPassword.value = it },
                     label = stringResource(Res.string.current_password),
-                    errorMessage = currentPasswordError.value
-                        ?.toDisplayString(),
+                    errorMessage = currentPasswordError.value?.toDisplayString(),
                     enabled = !isOperationInProgress,
                     isPassword = true,
                     singleLine = true,
@@ -88,9 +86,7 @@ fun DeleteAccountDialog(
             ObscuraButton(
                 text = stringResource(Res.string.delete),
                 onClick = {
-                    onConfirm(currentPassword.value) { error ->
-                        currentPasswordError.value = error
-                    }
+                    onConfirm(currentPassword.value) { error -> currentPasswordError.value = error }
                 },
                 variant = ButtonVariant.DESTRUCTIVE,
                 enabled = isConfirmEnabled,

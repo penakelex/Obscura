@@ -8,6 +8,12 @@ import com.google.crypto.tink.RegistryConfiguration
 import com.google.crypto.tink.TinkJsonProtoKeysetFormat
 import com.google.crypto.tink.aead.AeadConfig
 import com.google.crypto.tink.aead.PredefinedAeadParameters
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.penakelex.obscura.domain.model.common.CipherType
 import java.security.SecureRandom
 import java.util.Base64
@@ -22,108 +28,171 @@ actual class CryptoProvider {
     actual val isInitialized: Boolean
         get() = aeads.isNotEmpty()
 
+    private val _initializationState = MutableStateFlow(false)
+    actual val initializationState: StateFlow<Boolean> = _initializationState.asStateFlow()
+
     init {
         AeadConfig.register()
     }
 
     actual fun initialize(
         masterKey: ByteArray,
-        encryptedKeysetJson: String?
+        encryptedKeysetJson: String?,
     ): String {
-        val keysetJson = if (encryptedKeysetJson != null) {
-            decryptKeysetJson(encryptedKeysetJson, masterKey)
-        } else {
-            generateNewKeysetsJson()
+        if (encryptedKeysetJson == null) {
+            val keysets = CipherType.entries.associateWith { generateKeysetJson(it) }
+            aeads = keysets.mapValues { (_, json) -> parseAead(json) }
+            _initializationState.value = true
+            logger.i { "Generated new keysets for ${aeads.keys}" }
+            return encryptKeysetJson(serializeKeysets(keysets), masterKey)
         }
 
-        loadAeadsFromJson(keysetJson)
-
+        val payload = decryptKeysetJson(encryptedKeysetJson, masterKey)
+        val keysets = parseKeysets(payload)
+        aeads = keysets.mapValues { (_, json) -> parseAead(json) }
+        _initializationState.value = true
+        logger.i { "CryptoProvider initialized with ciphers ${aeads.keys}" }
         return encryptedKeysetJson
-            ?: encryptKeysetJson(keysetJson, masterKey)
     }
 
     actual fun encrypt(
         plaintext: ByteArray,
-        cipherType: CipherType
-    ): ByteArray = try {
-        aeadFor(cipherType).encrypt(plaintext, null)
-    } catch (e: Exception) {
-        throw CryptoException.EncryptionFailed(e)
-    }
+        cipherType: CipherType,
+    ): ByteArray =
+        try {
+            aeadFor(cipherType).encrypt(plaintext, null)
+        } catch (e: Exception) {
+            throw CryptoException.EncryptionFailed(e)
+        }
 
     actual fun decrypt(
         ciphertext: ByteArray,
-        cipherType: CipherType
-    ): ByteArray = try {
-        aeadFor(cipherType).decrypt(ciphertext, null)
-    } catch (e: Exception) {
-        throw CryptoException.DecryptionFailed(e)
-    }
+        cipherType: CipherType,
+    ): ByteArray =
+        try {
+            aeadFor(cipherType).decrypt(ciphertext, null)
+        } catch (e: CryptoException) {
+            throw e
+        } catch (e: Exception) {
+            throw CryptoException.DecryptionFailed(e)
+        }
 
     actual fun reEncryptKeyset(
         currentEncryptedKeyset: String,
         currentMasterKey: ByteArray,
-        newMasterKey: ByteArray
+        newMasterKey: ByteArray,
     ): String {
-        val keysetJson = decryptKeysetJson(currentEncryptedKeyset, currentMasterKey)
-        return encryptKeysetJson(keysetJson, newMasterKey)
+        val payload =
+            decryptKeysetJson(
+                currentEncryptedKeyset,
+                currentMasterKey,
+            )
+        val keysets = parseKeysets(payload).toMutableMap()
+
+        for (type in CipherType.entries) {
+            if (type !in keysets) {
+                keysets[type] = generateKeysetJson(type)
+            }
+        }
+
+        aeads = keysets.mapValues { (_, json) -> parseAead(json) }
+        _initializationState.value = true
+        return encryptKeysetJson(serializeKeysets(keysets), newMasterKey)
     }
 
     actual fun reset() {
         aeads = emptyMap()
+        _initializationState.value = false
         logger.i { "CryptoProvider reset" }
     }
 
     private fun aeadFor(cipherType: CipherType): Aead =
-        aeads[cipherType] ?: throw CryptoException.NotInitialized()
+        aeads[cipherType]
+            ?: aeads[CipherType.DEFAULT]
+            ?: throw CryptoException.NotInitialized()
 
-    private fun generateNewKeysetsJson(): String {
-        logger.i { "Generating new Tink keysets" }
-        val handle = KeysetHandle.generateNew(
-            PredefinedAeadParameters.AES256_GCM
-        )
+    private fun generateKeysetJson(cipherType: CipherType): String {
+        val template =
+            when (cipherType) {
+                CipherType.AES_GCM -> PredefinedAeadParameters.AES256_GCM
+                CipherType.XCHACHA20_POLY1305 -> PredefinedAeadParameters.XCHACHA20_POLY1305
+            }
+        val handle = KeysetHandle.generateNew(template, RegistryConfiguration.get())
         return TinkJsonProtoKeysetFormat.serializeKeyset(
             handle,
-            InsecureSecretKeyAccess.get()
-        )
-    }
-
-    private fun loadAeadsFromJson(keysetJson: String) {
-        val handle = TinkJsonProtoKeysetFormat.parseKeyset(
-            keysetJson,
-            InsecureSecretKeyAccess.get()
-        )
-        val aead = handle.getPrimitive(
             RegistryConfiguration.get(),
-            Aead::class.java
+            InsecureSecretKeyAccess.get(),
         )
-        aeads = CipherType.entries.associateWith { aead }
-        logger.i { "CryptoProvider initialized with ${aeads.size} ciphers" }
     }
 
-    private fun encryptKeysetJson(json: String, masterKey: ByteArray): String {
-        val iv = ByteArray(GCM_IV_LENGTH).also { SecureRandom().nextBytes(it) }
+    private fun parseAead(keysetJson: String): Aead {
+        val handle =
+            TinkJsonProtoKeysetFormat.parseKeyset(
+                keysetJson,
+                RegistryConfiguration.get(),
+                InsecureSecretKeyAccess.get(),
+            )
+        return handle.getPrimitive(RegistryConfiguration.get(), Aead::class.java)
+    }
+
+    private fun parseKeysets(payload: String): Map<CipherType, String> {
+        val parsed =
+            try {
+                Json.parseToJsonElement(payload).jsonObject
+            } catch (e: Exception) {
+                throw CryptoException.KeysetDecryptionFailed(e)
+            }
+
+        val keysets =
+            parsed.entries
+                .mapNotNull { (key, value) ->
+                    val type = CipherType.entries.find { it.name == key }
+                    type?.let { it to value.jsonPrimitive.content }
+                }.toMap()
+
+        return keysets.ifEmpty { mapOf(CipherType.AES_GCM to payload) }
+    }
+
+    private fun serializeKeysets(keysets: Map<CipherType, String>): String =
+        Json.encodeToString(
+            keysets.entries.associate { (type, json) -> type.name to json },
+        )
+
+    private fun encryptKeysetJson(
+        json: String,
+        masterKey: ByteArray,
+    ): String {
+        val iv =
+            ByteArray(GCM_IV_LENGTH).also {
+                SecureRandom().nextBytes(it)
+            }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(
             Cipher.ENCRYPT_MODE,
             SecretKeySpec(masterKey, "AES"),
-            GCMParameterSpec(GCM_TAG_LENGTH, iv)
+            GCMParameterSpec(GCM_TAG_LENGTH, iv),
         )
         val encrypted = cipher.doFinal(json.toByteArray(Charsets.UTF_8))
         return Base64.getEncoder().encodeToString(iv + encrypted)
     }
 
-    private fun decryptKeysetJson(encrypted: String, masterKey: ByteArray): String {
-        val data = try {
-            Base64.getDecoder().decode(encrypted)
-        } catch (e: Exception) {
-            throw CryptoException.KeysetDecryptionFailed(e)
-        }
+    private fun decryptKeysetJson(
+        encrypted: String,
+        masterKey: ByteArray,
+    ): String {
+        val data =
+            try {
+                Base64.getDecoder().decode(encrypted)
+            } catch (e: Exception) {
+                throw CryptoException.KeysetDecryptionFailed(e)
+            }
+
         if (data.size < GCM_IV_LENGTH) {
             throw CryptoException.KeysetDecryptionFailed(
-                IllegalStateException("Encrypted keyset too short")
+                IllegalStateException("Encrypted keyset too short"),
             )
         }
+
         val iv = data.copyOfRange(0, GCM_IV_LENGTH)
         val ciphertext = data.copyOfRange(GCM_IV_LENGTH, data.size)
         return try {
@@ -131,7 +200,7 @@ actual class CryptoProvider {
             cipher.init(
                 Cipher.DECRYPT_MODE,
                 SecretKeySpec(masterKey, "AES"),
-                GCMParameterSpec(GCM_TAG_LENGTH, iv)
+                GCMParameterSpec(GCM_TAG_LENGTH, iv),
             )
             String(cipher.doFinal(ciphertext), Charsets.UTF_8)
         } catch (e: Exception) {

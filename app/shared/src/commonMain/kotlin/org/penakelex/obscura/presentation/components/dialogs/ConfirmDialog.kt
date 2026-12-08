@@ -26,10 +26,7 @@ fun ConfirmDialog(
         onDismissRequest = onDismiss,
         modifier = modifier,
         title = {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineSmall,
-            )
+            Text(text = title, style = MaterialTheme.typography.headlineSmall)
         },
         text = {
             Text(
@@ -45,11 +42,12 @@ fun ConfirmDialog(
                     onConfirm()
                     onDismiss()
                 },
-                variant = if (isDestructive) {
-                    ButtonVariant.DESTRUCTIVE
-                } else {
-                    ButtonVariant.PRIMARY
-                },
+                variant =
+                    if (isDestructive) {
+                        ButtonVariant.DESTRUCTIVE
+                    } else {
+                        ButtonVariant.PRIMARY
+                    },
             )
         },
         dismissButton = {
@@ -63,9 +61,10 @@ fun ConfirmDialog(
         containerColor = MaterialTheme.colorScheme.surface,
         titleContentColor = MaterialTheme.colorScheme.onSurface,
         textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        properties = DialogProperties(
-            dismissOnBackPress = dismissOnBackPress,
-            dismissOnClickOutside = dismissOnClickOutside,
-        ),
+        properties =
+            DialogProperties(
+                dismissOnBackPress = dismissOnBackPress,
+                dismissOnClickOutside = dismissOnClickOutside,
+            ),
     )
 }

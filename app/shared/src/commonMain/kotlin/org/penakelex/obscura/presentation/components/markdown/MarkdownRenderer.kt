@@ -23,49 +23,57 @@ fun MarkdownRenderer(
     val colors = MaterialTheme.colorScheme
     val customColors = LocalObscuraColors.current
 
-    val markdownColors = markdownColor(
-        text = colors.onSurface,
-        codeBackground = customColors.codeBackground,
-        inlineCodeBackground =
-            customColors.codeBackground.copy(alpha = 0.6f),
-        dividerColor = colors.outlineVariant,
-        tableBackground = colors.surface,
-    )
+    val markdownColors =
+        markdownColor(
+            text = colors.onSurface,
+            codeBackground = customColors.codeBackground,
+            inlineCodeBackground = customColors.codeBackground.copy(alpha = 0.6f),
+            dividerColor = colors.outlineVariant,
+            tableBackground = colors.surface,
+        )
 
-    val markdownTypography = markdownTypography(
-        code = MaterialTheme.typography.bodyMedium.copy(
-            fontFamily = FontFamily.Monospace,
-            color = customColors.codeText,
-        ),
-        inlineCode = MaterialTheme.typography.bodyLarge.copy(
-            fontFamily = FontFamily.Monospace,
-            color = customColors.codeText,
-        ),
-        textLink = TextLinkStyles(
-            style = SpanStyle(
-                color = customColors.linkColor,
-                fontWeight = FontWeight.Medium,
-                textDecoration = TextDecoration.Underline,
-            ),
-        ),
-    )
+    val markdownTypography =
+        markdownTypography(
+            code =
+                MaterialTheme.typography.bodyMedium.copy(
+                    fontFamily = FontFamily.Monospace,
+                    color = customColors.codeText,
+                ),
+            inlineCode =
+                MaterialTheme.typography.bodyLarge.copy(
+                    fontFamily = FontFamily.Monospace,
+                    color = customColors.codeText,
+                ),
+            textLink =
+                TextLinkStyles(
+                    style =
+                        SpanStyle(
+                            color = customColors.linkColor,
+                            fontWeight = FontWeight.Medium,
+                            textDecoration = TextDecoration.Underline,
+                        ),
+                ),
+        )
 
     Markdown(
         content = content,
         colors = markdownColors,
         typography = markdownTypography,
         modifier = modifier.fillMaxWidth(),
-        referenceLinkHandler = object : ReferenceLinkHandler {
-            private val references = mutableMapOf<String, String>()
+        referenceLinkHandler =
+            object : ReferenceLinkHandler {
+                private val references = mutableMapOf<String, String>()
 
-            override fun find(label: String): String =
-                references[label].orEmpty()
+                override fun find(label: String): String = references[label].orEmpty()
 
-            override fun store(label: String, destination: String?) {
-                if (destination != null) {
-                    references[label] = destination
+                override fun store(
+                    label: String,
+                    destination: String?,
+                ) {
+                    if (destination != null) {
+                        references[label] = destination
+                    }
                 }
-            }
-        },
+            },
     )
 }

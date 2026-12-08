@@ -50,8 +50,7 @@ fun AccountScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     val logoutTitle = stringResource(Res.string.logout_confirm_title)
-    val logoutAllTitle =
-        stringResource(Res.string.logout_all_confirm_title)
+    val logoutAllTitle = stringResource(Res.string.logout_all_confirm_title)
     val confirmText = stringResource(Res.string.logout)
     val cancelText = stringResource(Res.string.cancel)
 
@@ -59,14 +58,13 @@ fun AccountScreen(
         viewModel.events.collect { event ->
             when (event) {
                 is UiEvent.ShowSnackbar -> {
-                    val actionLabel = event.action?.toDisplayLabel()
                     snackbarHostState.showSnackbar(
                         message = event.message,
-                        actionLabel = actionLabel,
+                        actionLabel = event.action?.toDisplayLabel(),
                     )
                 }
-                is UiEvent.Navigate, UiEvent.NavigateBack -> {
-                }
+
+                is UiEvent.Navigate, UiEvent.NavigateBack -> {}
             }
         }
     }
@@ -96,14 +94,12 @@ fun AccountScreen(
     }
 
     if (state.isLogoutDialogVisible) {
-        val message = if (state.pendingNotesCount > 0) {
-            stringResource(
-                Res.string.logout_confirm_message_unsaved,
-                state.pendingNotesCount
-            )
-        } else {
-            stringResource(Res.string.logout_confirm_message)
-        }
+        val message =
+            if (state.pendingNotesCount > 0) {
+                stringResource(Res.string.logout_confirm_message_unsaved, state.pendingNotesCount)
+            } else {
+                stringResource(Res.string.logout_confirm_message)
+            }
 
         ConfirmDialog(
             title = logoutTitle,
@@ -120,14 +116,15 @@ fun AccountScreen(
     }
 
     if (state.isLogoutAllDialogVisible) {
-        val message = if (state.pendingNotesCount > 0) {
-            stringResource(
-                Res.string.logout_all_confirm_message_unsaved,
-                state.pendingNotesCount
-            )
-        } else {
-            stringResource(Res.string.logout_all_confirm_message)
-        }
+        val message =
+            if (state.pendingNotesCount > 0) {
+                stringResource(
+                    Res.string.logout_all_confirm_message_unsaved,
+                    state.pendingNotesCount,
+                )
+            } else {
+                stringResource(Res.string.logout_all_confirm_message)
+            }
 
         ConfirmDialog(
             title = logoutAllTitle,
@@ -144,16 +141,21 @@ fun AccountScreen(
     }
 
     when {
-        state.isLoading -> FullScreenLoading()
-        else -> AccountScreenContent(
-            state = state,
-            onBackClick = onBackClick,
-            onChangePasswordClick = viewModel::onChangePasswordClick,
-            onChangeEmailClick = viewModel::onChangeEmailClick,
-            onDeleteAccountClick = viewModel::onDeleteAccountClick,
-            onLogoutClick = viewModel::onLogoutClick,
-            onLogoutAllClick = viewModel::onLogoutAllClick,
-        )
+        state.isLoading -> {
+            FullScreenLoading()
+        }
+
+        else -> {
+            AccountScreenContent(
+                state = state,
+                onBackClick = onBackClick,
+                onChangePasswordClick = viewModel::onChangePasswordClick,
+                onChangeEmailClick = viewModel::onChangeEmailClick,
+                onDeleteAccountClick = viewModel::onDeleteAccountClick,
+                onLogoutClick = viewModel::onLogoutClick,
+                onLogoutAllClick = viewModel::onLogoutAllClick,
+            )
+        }
     }
 }
 
@@ -169,49 +171,37 @@ private fun AccountScreenContent(
 ) {
     Scaffold(
         topBar = {
-            ObscuraTopBar(
-                title = stringResource(Res.string.account),
-                onBackClick = onBackClick,
-            )
+            ObscuraTopBar(title = stringResource(Res.string.account), onBackClick = onBackClick)
         },
     ) { padding ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(ObscuraDimens.Padding.m),
-            verticalArrangement = Arrangement.spacedBy(
-                ObscuraDimens.Padding.l,
-            ),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(ObscuraDimens.Padding.m),
+            verticalArrangement = Arrangement.spacedBy(ObscuraDimens.Padding.l),
         ) {
             ProfileSection(email = state.email)
 
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant,
-            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             SecuritySection(
                 onChangePasswordClick = onChangePasswordClick,
                 onChangeEmailClick = onChangeEmailClick,
             )
 
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant,
-            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             SessionSection(
                 onLogoutClick = onLogoutClick,
                 onLogoutAllClick = onLogoutAllClick,
             )
 
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant,
-            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-            DangerZoneSection(
-                onDeleteAccountClick = onDeleteAccountClick,
-            )
+            DangerZoneSection(onDeleteAccountClick = onDeleteAccountClick)
         }
     }
 }

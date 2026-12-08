@@ -14,19 +14,21 @@ import org.penakelex.obscura.db.tables.Sessions
 import org.penakelex.obscura.db.tables.Users
 import org.testcontainers.containers.PostgreSQLContainer
 
-private val postgres = PostgreSQLContainer("postgres:16-alpine").apply {
-    withDatabaseName("obscura_test")
-    withUsername("test")
-    withPassword("test")
-    start()
-}
+private val postgres =
+    PostgreSQLContainer("postgres:16-alpine")
+        .apply {
+            withDatabaseName("obscura_test")
+            withUsername("test")
+            withPassword("test")
+            start()
+        }
 
 fun ApplicationTestBuilder.setupTestApp(): HttpClient {
     Database.connect(
         url = postgres.jdbcUrl,
         driver = "org.postgresql.Driver",
         user = postgres.username,
-        password = postgres.password
+        password = postgres.password,
     )
 
     transaction {
@@ -39,16 +41,21 @@ fun ApplicationTestBuilder.setupTestApp(): HttpClient {
 
     return createClient {
         install(ContentNegotiation) {
-            json(Json {
-                ignoreUnknownKeys = true
-                encodeDefaults = true
-            })
+            json(
+                Json {
+                    ignoreUnknownKeys = true
+                    encodeDefaults = true
+                },
+            )
         }
     }
 }
 
 fun cleanupDatabase() {
     transaction {
-        exec("TRUNCATE TABLE notes, sessions, users RESTART IDENTITY CASCADE")
+        exec(
+            "TRUNCATE TABLE notes, sessions, users " +
+                "RESTART IDENTITY CASCADE",
+        )
     }
 }

@@ -1,14 +1,17 @@
 package org.penakelex.obscura.domain.usecase.auth.session
 
+import org.penakelex.obscura.domain.exception.ObscuraDomainException
 import org.penakelex.obscura.domain.repository.AuthRepository
+import org.penakelex.obscura.domain.validation.ValidationFields
 
 class RevokeSessionUseCase(
     private val authRepository: AuthRepository,
 ) {
     suspend operator fun invoke(sessionId: String) {
-        require(sessionId.isNotBlank()) {
-            "Session ID must not be blank"
+        if (sessionId.isBlank()) {
+            throw ObscuraDomainException.BlankIdentifierException(ValidationFields.SESSION_ID)
         }
+
         authRepository.revokeSession(sessionId)
     }
 }

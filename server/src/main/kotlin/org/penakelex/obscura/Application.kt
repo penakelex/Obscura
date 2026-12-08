@@ -25,8 +25,10 @@ import org.penakelex.obscura.plugins.configureSerialization
 import org.penakelex.obscura.rest.routing.authRouting
 import org.penakelex.obscura.rest.routing.healthRouting
 import org.penakelex.obscura.rest.routing.noteRouting
+import org.penakelex.obscura.rest.service.AccountService
 import org.penakelex.obscura.rest.service.AuthService
 import org.penakelex.obscura.rest.service.NoteService
+import org.penakelex.obscura.rest.service.SessionService
 import kotlin.time.Duration.Companion.seconds
 
 fun main() {
@@ -40,22 +42,24 @@ fun main() {
 
     DatabaseManager.init(config.database)
 
-    val server = embeddedServer(
-        Netty,
-        port = config.network.port,
-        host = config.network.host,
-        module = { module(config) }
-    )
-
-    Runtime.getRuntime().addShutdownHook(Thread {
-        server.stop(
-            gracePeriodMillis = config.server.shutdown
-                .gracePeriodSeconds.seconds.inWholeMilliseconds,
-            timeoutMillis = config.server.shutdown
-                .timeoutSeconds.seconds.inWholeMilliseconds,
+    val server =
+        embeddedServer(
+            Netty,
+            port = config.network.port,
+            host = config.network.host,
+            module = { module(config) },
         )
-        DatabaseManager.close()
-    })
+
+    Runtime.getRuntime().addShutdownHook(
+        Thread {
+            server.stop(
+                gracePeriodMillis =
+                    config.server.shutdown.gracePeriodSeconds.seconds.inWholeMilliseconds,
+                timeoutMillis = config.server.shutdown.timeoutSeconds.seconds.inWholeMilliseconds,
+            )
+            DatabaseManager.close()
+        },
+    )
 
     server.start(wait = true)
 }
@@ -85,11 +89,13 @@ fun Application.module(serverConfig: ServerConfig) {
     }
 
     val authService by inject<AuthService>()
+    val accountService by inject<AccountService>()
+    val sessionService by inject<SessionService>()
     val noteService by inject<NoteService>()
 
     routing {
         healthRouting()
-        authRouting(authService)
+        authRouting(authService, accountService, sessionService)
         noteRouting(noteService, serverConfig.validation)
     }
 }

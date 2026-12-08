@@ -7,17 +7,15 @@ import org.koin.core.context.GlobalContext.startKoin
 import org.penakelex.obscura.di.desktopPlatformModule
 import org.penakelex.obscura.di.sharedModules
 
-fun main() = application {
-    startKoin {
-        modules(sharedModules + desktopPlatformModule)
-    }
+fun main() =
+    application {
+        startKoin {
+            modules(sharedModules + desktopPlatformModule)
+        }
 
-    Logger.withTag("ObscuraDesktop").i { "Application started" }
+        Logger.withTag("ObscuraDesktop").i { "Application started" }
 
-    Window(
-        onCloseRequest = ::exitApplication,
-        title = "Obscura",
-    ) {
-        App()
+        Window(onCloseRequest = ::exitApplication, title = "Obscura") {
+            App()
+        }
     }
-}

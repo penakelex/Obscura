@@ -5,5 +5,5 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class KeysetData(
     val salt: String,
-    val encryptedKeyset: String
+    val encryptedKeyset: String,
 )

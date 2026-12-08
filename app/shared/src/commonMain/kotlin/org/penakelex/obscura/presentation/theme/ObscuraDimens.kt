@@ -17,22 +17,7 @@ object ObscuraDimens {
         val iconMedium = 24.dp
         val iconLarge = 32.dp
         val buttonHeight = 48.dp
-        val topBarHeight = 64.dp
         val fabSize = 56.dp
-        val noteCardMinHeight = 120.dp
         val syncIndicatorSize = 12.dp
-    }
-
-    object MaxWidth {
-        val content = 720.dp
-        val editor = 960.dp
-        val dialog = 560.dp
-    }
-
-    object Corner {
-        val small = 4.dp
-        val medium = 8.dp
-        val large = 16.dp
-        val pill = 999.dp
     }
 }

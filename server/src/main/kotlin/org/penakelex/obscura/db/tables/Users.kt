@@ -1,9 +1,7 @@
 package org.penakelex.obscura.db.tables
 
 import org.jetbrains.exposed.v1.core.Table
-import kotlin.uuid.ExperimentalUuidApi
 
-@OptIn(ExperimentalUuidApi::class)
 object Users : Table("users") {
     val id = uuid("id").autoGenerate()
     val email = varchar("email", 255).uniqueIndex()

@@ -46,6 +46,7 @@ fun LoginScreen(
                         actionLabel = event.action?.toDisplayLabel(),
                     )
                 }
+
                 is UiEvent.Navigate, UiEvent.NavigateBack -> {}
             }
         }
@@ -57,7 +58,7 @@ fun LoginScreen(
                 title = stringResource(Res.string.login),
                 onBackClick = viewModel::onBackClick,
             )
-        }
+        },
     ) { padding ->
         LoginScreenContent(
             state = uiState,
@@ -82,15 +83,17 @@ private fun LoginScreenContent(
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(ObscuraDimens.Padding.l),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(ObscuraDimens.Padding.l),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {

@@ -11,7 +11,8 @@ data class LoginUiState(
     val passwordError: UiError? = null,
 ) {
     val isLoginEnabled: Boolean
-        get() = email.isNotBlank() &&
+        get() =
+            email.isNotBlank() &&
                 password.isNotBlank() &&
                 !isLoading &&
                 emailError == null &&

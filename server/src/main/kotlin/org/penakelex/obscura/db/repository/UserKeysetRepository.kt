@@ -8,16 +8,15 @@ import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.suspendTransaction
 import org.jetbrains.exposed.v1.jdbc.upsert
 import org.penakelex.obscura.db.tables.UserKeysets
-import kotlin.uuid.ExperimentalUuidApi
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
-@OptIn(ExperimentalUuidApi::class)
 class UserKeysetRepository {
     data class KeysetData(
         val userId: Uuid,
         val salt: ByteArray,
         val encryptedKeyset: ByteArray,
-        val updatedAt: Long
+        val updatedAt: Instant,
     ) {
         override fun equals(other: Any?): Boolean {
             if (this === other) return true
@@ -28,7 +27,11 @@ class UserKeysetRepository {
             if (updatedAt != other.updatedAt) return false
             if (userId != other.userId) return false
             if (!salt.contentEquals(other.salt)) return false
-            if (!encryptedKeyset.contentEquals(other.encryptedKeyset)) return false
+            if (!encryptedKeyset
+                    .contentEquals(other.encryptedKeyset)
+            ) {
+                return false
+            }
 
             return true
         }
@@ -46,7 +49,7 @@ class UserKeysetRepository {
         userId: Uuid,
         salt: ByteArray,
         encryptedKeyset: ByteArray,
-        updatedAt: Long
+        updatedAt: Instant,
     ) = withContext(Dispatchers.IO) {
         suspendTransaction {
             UserKeysets.upsert {
@@ -58,30 +61,28 @@ class UserKeysetRepository {
         }
     }
 
-    suspend fun findByUserId(
-        userId: Uuid,
-    ): KeysetData? = withContext(Dispatchers.IO) {
-        suspendTransaction {
-            UserKeysets.selectAll()
-                .where { UserKeysets.userId eq userId }
-                .singleOrNull()
-                ?.let { row ->
-                    KeysetData(
-                        userId = row[UserKeysets.userId],
-                        salt = row[UserKeysets.salt],
-                        encryptedKeyset = row[UserKeysets.encryptedKeyset],
-                        updatedAt = row[UserKeysets.updatedAt]
-                    )
-                }
+    suspend fun findByUserId(userId: Uuid): KeysetData? =
+        withContext(Dispatchers.IO) {
+            suspendTransaction {
+                UserKeysets
+                    .selectAll()
+                    .where { UserKeysets.userId eq userId }
+                    .singleOrNull()
+                    ?.let { row ->
+                        KeysetData(
+                            userId = row[UserKeysets.userId],
+                            salt = row[UserKeysets.salt],
+                            encryptedKeyset = row[UserKeysets.encryptedKeyset],
+                            updatedAt = row[UserKeysets.updatedAt],
+                        )
+                    }
+            }
         }
-    }
 
     suspend fun deleteByUserId(userId: Uuid): Boolean =
         withContext(Dispatchers.IO) {
             suspendTransaction {
-                UserKeysets.deleteWhere {
-                    UserKeysets.userId eq userId
-                } > 0
+                UserKeysets.deleteWhere { UserKeysets.userId eq userId } > 0
             }
         }
 }

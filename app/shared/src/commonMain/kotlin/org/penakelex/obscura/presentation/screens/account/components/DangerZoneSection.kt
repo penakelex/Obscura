@@ -19,9 +19,7 @@ fun DangerZoneSection(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(
-            ObscuraDimens.Padding.s,
-        ),
+        verticalArrangement = Arrangement.spacedBy(ObscuraDimens.Padding.s),
     ) {
         ObscuraButton(
             text = stringResource(Res.string.delete_account),

@@ -38,8 +38,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import obscura.app.shared.generated.resources.Res
-import obscura.app.shared.generated.resources.deselect_all
 import obscura.app.shared.generated.resources.delete_selected
+import obscura.app.shared.generated.resources.deselect_all
 import obscura.app.shared.generated.resources.menu_account
 import obscura.app.shared.generated.resources.menu_sessions
 import obscura.app.shared.generated.resources.menu_settings
@@ -69,31 +69,37 @@ fun NotesListTopBar(
     modifier: Modifier = Modifier,
 ) {
     when {
-        state.isSelectionMode -> SelectionModeTopBar(
-            state = state,
-            onSelectAll = onSelectAll,
-            onDeselectAll = onDeselectAll,
-            onDeleteSelected = onDeleteSelected,
-            onCancelSelection = onCancelSelection,
-            modifier = modifier,
-        )
+        state.isSelectionMode -> {
+            SelectionModeTopBar(
+                state = state,
+                onSelectAll = onSelectAll,
+                onDeselectAll = onDeselectAll,
+                onDeleteSelected = onDeleteSelected,
+                onCancelSelection = onCancelSelection,
+                modifier = modifier,
+            )
+        }
 
-        state.isSearchActive -> SearchTopBar(
-            query = state.searchQuery,
-            onQueryChange = onSearchQueryChange,
-            onClose = onSearchToggle,
-            modifier = modifier,
-        )
+        state.isSearchActive -> {
+            SearchTopBar(
+                query = state.searchQuery,
+                onQueryChange = onSearchQueryChange,
+                onClose = onSearchToggle,
+                modifier = modifier,
+            )
+        }
 
-        else -> DefaultTopBar(
-            isSyncing = state.isSyncing,
-            onSearchToggle = onSearchToggle,
-            onSyncClick = onSyncClick,
-            onSettingsClick = onSettingsClick,
-            onAccountClick = onAccountClick,
-            onSessionsClick = onSessionsClick,
-            modifier = modifier,
-        )
+        else -> {
+            DefaultTopBar(
+                isSyncing = state.isSyncing,
+                onSearchToggle = onSearchToggle,
+                onSyncClick = onSyncClick,
+                onSettingsClick = onSettingsClick,
+                onAccountClick = onAccountClick,
+                onSessionsClick = onSessionsClick,
+                modifier = modifier,
+            )
+        }
     }
 }
 
@@ -118,6 +124,7 @@ private fun DefaultTopBar(
                     contentDescription = stringResource(Res.string.search_notes),
                 )
             }
+
             if (isSyncing) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(24.dp),
@@ -133,11 +140,9 @@ private fun DefaultTopBar(
                     )
                 }
             }
+
             IconButton(onClick = { menuExpanded = true }) {
-                Icon(
-                    imageVector = Icons.Default.MoreVert,
-                    contentDescription = "Menu",
-                )
+                Icon(imageVector = Icons.Default.MoreVert, contentDescription = "Menu")
             }
             DropdownMenu(
                 expanded = menuExpanded,
@@ -145,12 +150,11 @@ private fun DefaultTopBar(
             ) {
                 DropdownMenuItem(
                     leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = null,
-                        )
+                        Icon(imageVector = Icons.Default.Settings, contentDescription = null)
                     },
-                    text = { Text(stringResource(Res.string.menu_settings)) },
+                    text = {
+                        Text(stringResource(Res.string.menu_settings))
+                    },
                     onClick = {
                         menuExpanded = false
                         onSettingsClick()
@@ -158,12 +162,11 @@ private fun DefaultTopBar(
                 )
                 DropdownMenuItem(
                     leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Person,
-                            contentDescription = null,
-                        )
+                        Icon(imageVector = Icons.Default.Person, contentDescription = null)
                     },
-                    text = { Text(stringResource(Res.string.menu_account)) },
+                    text = {
+                        Text(stringResource(Res.string.menu_account))
+                    },
                     onClick = {
                         menuExpanded = false
                         onAccountClick()
@@ -171,12 +174,11 @@ private fun DefaultTopBar(
                 )
                 DropdownMenuItem(
                     leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.Devices,
-                            contentDescription = null,
-                        )
+                        Icon(imageVector = Icons.Default.Devices, contentDescription = null)
                     },
-                    text = { Text(stringResource(Res.string.menu_sessions)) },
+                    text = {
+                        Text(stringResource(Res.string.menu_sessions))
+                    },
                     onClick = {
                         menuExpanded = false
                         onSessionsClick()
@@ -184,9 +186,8 @@ private fun DefaultTopBar(
                 )
             }
         },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-        ),
+        colors =
+            TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
     )
 }
 
@@ -207,15 +208,14 @@ private fun SearchTopBar(
                     Text(stringResource(Res.string.search_notes))
                 },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    imeAction = ImeAction.Search,
-                ),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent,
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                ),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                colors =
+                    TextFieldDefaults.colors(
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                    ),
             )
         },
         modifier = modifier,
@@ -230,16 +230,12 @@ private fun SearchTopBar(
         actions = {
             if (query.isNotEmpty()) {
                 IconButton(onClick = { onQueryChange("") }) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = "Clear",
-                    )
+                    Icon(imageVector = Icons.Default.Close, contentDescription = "Clear")
                 }
             }
         },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-        ),
+        colors =
+            TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
     )
 }
 
@@ -254,20 +250,12 @@ private fun SelectionModeTopBar(
 ) {
     TopAppBar(
         title = {
-            Text(
-                stringResource(
-                    Res.string.selected_count,
-                    state.selectedCount,
-                )
-            )
+            Text(stringResource(Res.string.selected_count, state.selectedCount))
         },
         modifier = modifier,
         navigationIcon = {
             IconButton(onClick = onCancelSelection) {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = "Cancel",
-                )
+                Icon(imageVector = Icons.Default.Close, contentDescription = "Cancel")
             }
         },
         actions = {
@@ -294,24 +282,18 @@ private fun SelectionModeTopBar(
                 )
             }
             ObscuraButton(
-                text = stringResource(
-                    Res.string.delete_selected,
-                    state.selectedCount,
-                ),
+                text = stringResource(Res.string.delete_selected, state.selectedCount),
                 onClick = onDeleteSelected,
                 variant = ButtonVariant.DESTRUCTIVE,
                 enabled = state.isAnySelected,
             )
         },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor =
-                MaterialTheme.colorScheme.primaryContainer,
-            titleContentColor =
-                MaterialTheme.colorScheme.onPrimaryContainer,
-            navigationIconContentColor =
-                MaterialTheme.colorScheme.onPrimaryContainer,
-            actionIconContentColor =
-                MaterialTheme.colorScheme.onPrimaryContainer,
-        ),
+        colors =
+            TopAppBarDefaults.topAppBarColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                navigationIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                actionIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            ),
     )
 }

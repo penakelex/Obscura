@@ -19,8 +19,22 @@ kotlin {
 
     android {
         namespace = "org.penakelex.obscura.app.shared"
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
-        minSdk = libs.versions.android.minSdk.get().toInt()
+        compileSdk {
+            val parts =
+                libs.versions.android.compileSdk
+                    .get()
+                    .split(".")
+            version =
+                release(parts[0].toInt()) {
+                    if (parts.size > 1) {
+                        minorApiLevel = parts[1].toInt()
+                    }
+                }
+        }
+        minSdk =
+            libs.versions.android.minSdk
+                .get()
+                .toInt()
 
         compilerOptions {
             jvmTarget = JvmTarget.JVM_21
@@ -52,6 +66,7 @@ kotlin {
         }
         jvmMain.dependencies {
             implementation(libs.tink)
+            implementation(libs.jna.platform)
         }
         commonMain.dependencies {
             api(projects.core)

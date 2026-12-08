@@ -35,16 +35,14 @@ fun ChangeEmailDialog(
         newEmail: String,
         onFieldErrors: (
             currentPasswordError: UiError?,
-            emailError: UiError?
-        ) -> Unit
+            emailError: UiError?,
+        ) -> Unit,
     ) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val currentPassword = remember { mutableStateOf("") }
     val newEmail = remember { mutableStateOf("") }
-    val currentPasswordError = remember {
-        mutableStateOf<UiError?>(null)
-    }
+    val currentPasswordError = remember { mutableStateOf<UiError?>(null) }
     val emailError = remember { mutableStateOf<UiError?>(null) }
 
     LaunchedEffect(currentPassword.value) {
@@ -54,14 +52,19 @@ fun ChangeEmailDialog(
         emailError.value = null
     }
 
-    val isConfirmEnabled = currentPassword.value.isNotBlank() &&
+    val isConfirmEnabled =
+        currentPassword.value.isNotBlank() &&
             newEmail.value.isNotBlank() &&
             !isOperationInProgress &&
             currentPasswordError.value == null &&
             emailError.value == null
 
     AlertDialog(
-        onDismissRequest = { if (!isOperationInProgress) onDismiss() },
+        onDismissRequest = {
+            if (!isOperationInProgress) {
+                onDismiss()
+            }
+        },
         title = {
             Text(
                 text = stringResource(Res.string.change_email_title),
@@ -71,16 +74,13 @@ fun ChangeEmailDialog(
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(
-                    ObscuraDimens.Padding.m,
-                ),
+                verticalArrangement = Arrangement.spacedBy(ObscuraDimens.Padding.m),
             ) {
                 ObscuraTextField(
                     value = currentPassword.value,
                     onValueChange = { currentPassword.value = it },
                     label = stringResource(Res.string.current_password),
-                    errorMessage = currentPasswordError.value
-                        ?.toDisplayString(),
+                    errorMessage = currentPasswordError.value?.toDisplayString(),
                     enabled = !isOperationInProgress,
                     isPassword = true,
                     singleLine = true,
@@ -91,9 +91,7 @@ fun ChangeEmailDialog(
                     value = newEmail.value,
                     onValueChange = { newEmail.value = it },
                     label = stringResource(Res.string.email),
-                    placeholder = stringResource(
-                        Res.string.email_placeholder,
-                    ),
+                    placeholder = stringResource(Res.string.email_placeholder),
                     errorMessage = emailError.value?.toDisplayString(),
                     enabled = !isOperationInProgress,
                     keyboardType = KeyboardType.Email,
@@ -106,10 +104,7 @@ fun ChangeEmailDialog(
             ObscuraButton(
                 text = stringResource(Res.string.confirm),
                 onClick = {
-                    onConfirm(
-                        currentPassword.value,
-                        newEmail.value,
-                    ) { currentErr, emailErr ->
+                    onConfirm(currentPassword.value, newEmail.value) { currentErr, emailErr ->
                         currentPasswordError.value = currentErr
                         emailError.value = emailErr
                     }

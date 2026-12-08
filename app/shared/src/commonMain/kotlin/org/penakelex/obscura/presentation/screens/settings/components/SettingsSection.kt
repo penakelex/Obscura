@@ -17,20 +17,17 @@ fun SettingsSection(
     content: @Composable () -> Unit,
 ) {
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = ObscuraDimens.Padding.m),
-        verticalArrangement = Arrangement.spacedBy(
-            ObscuraDimens.Padding.s,
-        ),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(vertical = ObscuraDimens.Padding.m),
+        verticalArrangement = Arrangement.spacedBy(ObscuraDimens.Padding.s),
     ) {
         Text(
             text = title,
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(
-                horizontal = ObscuraDimens.Padding.m,
-            ),
+            modifier = Modifier.padding(horizontal = ObscuraDimens.Padding.m),
         )
         content()
     }

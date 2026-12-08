@@ -32,3 +32,5 @@ captures/
 docker-compose.override.yml
 server/data/
 server/temp/
+
+.agents/

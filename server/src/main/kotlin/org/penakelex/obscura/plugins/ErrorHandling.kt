@@ -23,7 +23,9 @@ fun Application.configureErrorHandling() {
         exception<ValidationException> { call, cause ->
             call.application.log.warn(
                 "Validation failed [code={}, traceId={}]: {}",
-                cause.errorCode, call.callId, cause.message
+                cause.errorCode,
+                call.callId,
+                cause.message,
             )
             call.respond(
                 HttpStatusCode.BadRequest,
@@ -31,19 +33,18 @@ fun Application.configureErrorHandling() {
                     error = cause.message ?: "Validation failed",
                     code = cause.errorCode,
                     traceId = call.callId,
-                    timestamp = Clock.System.now()
-                        .toEpochMilliseconds(),
-                    details = cause.fieldErrors.map {
-                        FieldError(it.field, it.code, it.message)
-                    }
-                )
+                    timestamp = Clock.System.now(),
+                    details = cause.fieldErrors.map { FieldError(it.field, it.code, it.message) },
+                ),
             )
         }
 
         exception<AuthException> { call, cause ->
             call.application.log.warn(
                 "Auth error [code={}, traceId={}]: {}",
-                cause.errorCode, call.callId, cause.message
+                cause.errorCode,
+                call.callId,
+                cause.message,
             )
             call.respond(
                 cause.httpStatus,
@@ -51,16 +52,17 @@ fun Application.configureErrorHandling() {
                     error = cause.message ?: "Authentication error",
                     code = cause.errorCode,
                     traceId = call.callId,
-                    timestamp = Clock.System.now()
-                        .toEpochMilliseconds()
-                )
+                    timestamp = Clock.System.now(),
+                ),
             )
         }
 
         exception<NotFoundException> { call, cause ->
             call.application.log.warn(
                 "Resource not found [code={}, traceId={}]: {}",
-                cause.errorCode, call.callId, cause.message
+                cause.errorCode,
+                call.callId,
+                cause.message,
             )
             call.respond(
                 HttpStatusCode.NotFound,
@@ -68,34 +70,35 @@ fun Application.configureErrorHandling() {
                     error = cause.message ?: "Resource not found",
                     code = cause.errorCode,
                     traceId = call.callId,
-                    timestamp = Clock.System.now()
-                        .toEpochMilliseconds()
-                )
+                    timestamp = Clock.System.now(),
+                ),
             )
         }
 
         exception<AccountException> { call, cause ->
             call.application.log.warn(
                 "Account error [code={}, traceId={}]: {}",
-                cause.errorCode, call.callId, cause.message
+                cause.errorCode,
+                call.callId,
+                cause.message,
             )
             call.respond(
                 cause.httpStatus,
                 ErrorResponse(
-                    error = cause.message
-                        ?: "Account operation failed",
+                    error = cause.message ?: "Account operation failed",
                     code = cause.errorCode,
                     traceId = call.callId,
-                    timestamp = Clock.System.now()
-                        .toEpochMilliseconds()
-                )
+                    timestamp = Clock.System.now(),
+                ),
             )
         }
 
         exception<ObscuraException> { call, cause ->
             call.application.log.warn(
                 "Unhandled ObscuraException [code={}, traceId={}]: {}",
-                cause.errorCode, call.callId, cause.message
+                cause.errorCode,
+                call.callId,
+                cause.message,
             )
             call.respond(
                 cause.httpStatus,
@@ -103,9 +106,8 @@ fun Application.configureErrorHandling() {
                     error = cause.message ?: "Unknown error",
                     code = cause.errorCode,
                     traceId = call.callId,
-                    timestamp = Clock.System.now()
-                        .toEpochMilliseconds()
-                )
+                    timestamp = Clock.System.now(),
+                ),
             )
         }
 
@@ -113,7 +115,7 @@ fun Application.configureErrorHandling() {
             call.application.log.error(
                 "Unhandled exception [traceId={}]",
                 call.callId,
-                cause
+                cause,
             )
             call.respond(
                 HttpStatusCode.InternalServerError,
@@ -121,9 +123,8 @@ fun Application.configureErrorHandling() {
                     error = "Internal server error",
                     code = ErrorCodes.System.INTERNAL_ERROR,
                     traceId = call.callId,
-                    timestamp = Clock.System.now()
-                        .toEpochMilliseconds()
-                )
+                    timestamp = Clock.System.now(),
+                ),
             )
         }
 
@@ -133,9 +134,8 @@ fun Application.configureErrorHandling() {
                 ErrorResponse(
                     error = "Route not found: ${call.request.path()}",
                     traceId = call.callId,
-                    timestamp = Clock.System.now()
-                        .toEpochMilliseconds()
-                )
+                    timestamp = Clock.System.now(),
+                ),
             )
         }
     }

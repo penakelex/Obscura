@@ -12,6 +12,7 @@ interface AuthRepository {
     fun isLoggedIn(): Boolean
 
     suspend fun getChallenge(email: String): String
+
     suspend fun getCurrentKeyset(): KeysetData?
 
     suspend fun register(

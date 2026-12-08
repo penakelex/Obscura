@@ -23,7 +23,7 @@ compose.desktop {
             targetFormats(
                 TargetFormat.Dmg,
                 TargetFormat.Msi,
-                TargetFormat.Deb
+                TargetFormat.Deb,
             )
             packageName = "org.penakelex.obscura"
             packageVersion = "1.0.0"

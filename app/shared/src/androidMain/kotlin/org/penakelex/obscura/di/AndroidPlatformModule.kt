@@ -13,14 +13,15 @@ import org.penakelex.obscura.data.storage.TokenStorage
 import org.penakelex.obscura.presentation.util.clipboard.AndroidClipboard
 import org.penakelex.obscura.presentation.util.clipboard.Clipboard
 
-fun androidPlatformModule(context: Context): Module = module {
-    single { context }
-    single { DatabaseFactory(context) }
-    single { CryptoProvider(context) }
-    single { KeyDeriver() }
-    single { GuestKeyStorage(context) }
-    single { TokenStorage(context) }
-    single { SettingsStorage(context) }
-    single { AccountKeyStorage(context) }
-    single<Clipboard> { AndroidClipboard(context) }
-}
+fun androidPlatformModule(context: Context): Module =
+    module {
+        single { context }
+        single { DatabaseFactory(context) }
+        single { CryptoProvider(context) }
+        single { KeyDeriver() }
+        single { GuestKeyStorage(context) }
+        single { TokenStorage(context) }
+        single { SettingsStorage(context) }
+        single { AccountKeyStorage(context) }
+        single<Clipboard> { AndroidClipboard(context) }
+    }

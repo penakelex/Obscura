@@ -41,39 +41,36 @@ fun SessionCard(
     onRevokeClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val containerColor = if (session.isCurrent) {
-        MaterialTheme.colorScheme.primaryContainer
-    } else {
-        MaterialTheme.colorScheme.surface
-    }
-    val contentColor = if (session.isCurrent) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
+    val containerColor =
+        if (session.isCurrent) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surface
+        }
+    val contentColor =
+        if (session.isCurrent) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        }
 
-    val createdAtLabel = remember(session.createdAt) {
-        DateFormatter.formatRelative(session.createdAt)
-    }
-    val expiresAtLabel = remember(session.expiresAt) {
-        DateFormatter.formatRelative(session.expiresAt)
-    }
+    val createdAtLabel =
+        remember(session.createdAt) { DateFormatter.formatRelative(session.createdAt) }
+    val expiresAtLabel =
+        remember(session.expiresAt) { DateFormatter.formatRelative(session.expiresAt) }
 
     Card(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = containerColor,
-            contentColor = contentColor,
-        ),
+        colors =
+            CardDefaults.cardColors(containerColor = containerColor, contentColor = contentColor),
         shape = MaterialTheme.shapes.medium,
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = ObscuraDimens.Padding.xs,
-        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = ObscuraDimens.Padding.xs),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(ObscuraDimens.Padding.m),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(ObscuraDimens.Padding.m),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -87,52 +84,46 @@ fun SessionCard(
 
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(
-                    ObscuraDimens.Padding.xs,
-                ),
+                verticalArrangement = Arrangement.spacedBy(ObscuraDimens.Padding.xs),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(
-                        ObscuraDimens.Padding.s,
-                    ),
+                    horizontalArrangement = Arrangement.spacedBy(ObscuraDimens.Padding.s),
                 ) {
                     Text(
-                        text = session.deviceInfo
-                            ?: stringResource(Res.string.unknown_device),
+                        text = session.deviceInfo ?: stringResource(Res.string.unknown_device),
                         style = MaterialTheme.typography.titleMedium,
                         color = contentColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+
                     if (session.isCurrent) {
                         Icon(
                             imageVector = Icons.Default.CheckCircle,
-                            contentDescription = stringResource(
-                                Res.string.current_session,
-                            ),
-                            modifier = Modifier.size(
-                                ObscuraDimens.Size.iconSmall,
-                            ),
+                            contentDescription = stringResource(Res.string.current_session),
+                            modifier = Modifier.size(ObscuraDimens.Size.iconSmall),
                             tint = contentColor,
                         )
                     }
                 }
 
                 Text(
-                    text = stringResource(
-                        Res.string.session_created,
-                        createdAtLabel.toDisplayString(),
-                    ),
+                    text =
+                        stringResource(
+                            Res.string.session_created,
+                            createdAtLabel.toDisplayString(),
+                        ),
                     style = MaterialTheme.typography.bodySmall,
                     color = contentColor.copy(alpha = 0.7f),
                 )
 
                 Text(
-                    text = stringResource(
-                        Res.string.session_expires,
-                        expiresAtLabel.toDisplayString(),
-                    ),
+                    text =
+                        stringResource(
+                            Res.string.session_expires,
+                            expiresAtLabel.toDisplayString(),
+                        ),
                     style = MaterialTheme.typography.bodySmall,
                     color = contentColor.copy(alpha = 0.7f),
                 )

@@ -10,16 +10,14 @@ class CreateNoteUseCase(
 ) {
     suspend operator fun invoke(
         content: String,
-        cipherType: CipherType = CipherType.DEFAULT
+        cipherType: CipherType = CipherType.DEFAULT,
     ): String {
-        val errors = InputValidator.validateNoteContent(content)
-        if (errors.isNotEmpty()) {
-            throw ValidationException(errors)
+        val error = InputValidator.validateNoteContent(content)
+
+        if (error != null) {
+            throw ValidationException(listOf(error))
         }
 
-        return noteRepository.create(
-            content = content,
-            cipherType = cipherType
-        )
+        return noteRepository.create(content = content, cipherType = cipherType)
     }
 }

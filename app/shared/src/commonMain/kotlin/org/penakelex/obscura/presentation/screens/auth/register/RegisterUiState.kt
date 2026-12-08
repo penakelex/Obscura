@@ -14,7 +14,8 @@ data class RegisterUiState(
     val deviceInfoError: UiError? = null,
 ) {
     val isRegisterEnabled: Boolean
-        get() = email.isNotBlank() &&
+        get() =
+            email.isNotBlank() &&
                 password.isNotBlank() &&
                 confirmPassword.isNotBlank() &&
                 !isLoading &&

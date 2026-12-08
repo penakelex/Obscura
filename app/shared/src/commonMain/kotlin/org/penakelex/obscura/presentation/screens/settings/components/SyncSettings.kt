@@ -32,6 +32,7 @@ import org.penakelex.obscura.presentation.components.common.ObscuraButton
 import org.penakelex.obscura.presentation.theme.ObscuraDimens
 import org.penakelex.obscura.presentation.util.date.DateFormatter
 import org.penakelex.obscura.presentation.util.date.toDisplayString
+import kotlin.time.Instant
 
 @Composable
 fun SyncSettings(
@@ -45,17 +46,12 @@ fun SyncSettings(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(
-            ObscuraDimens.Padding.m,
-        ),
+        verticalArrangement = Arrangement.spacedBy(ObscuraDimens.Padding.m),
     ) {
         if (!isAuthenticated) {
             GuestSyncMessage()
         } else {
-            AutoSyncToggle(
-                enabled = isAutoSyncEnabled,
-                onToggled = onAutoSyncToggled,
-            )
+            AutoSyncToggle(enabled = isAutoSyncEnabled, onToggled = onAutoSyncToggled)
             LastSyncRow(
                 lastSyncTimestamp = lastSyncTimestamp,
                 isSyncing = isSyncing,
@@ -68,16 +64,15 @@ fun SyncSettings(
 @Composable
 private fun GuestSyncMessage(modifier: Modifier = Modifier) {
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(
-                horizontal = ObscuraDimens.Padding.m,
-                vertical = ObscuraDimens.Padding.s,
-            ),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = ObscuraDimens.Padding.m,
+                    vertical = ObscuraDimens.Padding.s,
+                ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(
-            ObscuraDimens.Padding.s,
-        ),
+        horizontalArrangement = Arrangement.spacedBy(ObscuraDimens.Padding.s),
     ) {
         Icon(
             imageVector = Icons.Default.Info,
@@ -100,12 +95,13 @@ private fun AutoSyncToggle(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(
-                horizontal = ObscuraDimens.Padding.m,
-                vertical = ObscuraDimens.Padding.s,
-            ),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = ObscuraDimens.Padding.m,
+                    vertical = ObscuraDimens.Padding.s,
+                ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -115,18 +111,13 @@ private fun AutoSyncToggle(
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                text = stringResource(
-                    Res.string.auto_sync_description,
-                ),
+                text = stringResource(Res.string.auto_sync_description),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Spacer(Modifier.width(ObscuraDimens.Padding.m))
-        Switch(
-            checked = enabled,
-            onCheckedChange = onToggled,
-        )
+        Switch(checked = enabled, onCheckedChange = onToggled)
     }
 }
 
@@ -137,34 +128,35 @@ private fun LastSyncRow(
     onSyncNowClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val dateLabel = remember(lastSyncTimestamp) {
-        if (lastSyncTimestamp == 0L) {
-            null
-        } else {
-            DateFormatter.formatRelative(lastSyncTimestamp)
+    val dateLabel =
+        remember(lastSyncTimestamp) {
+            if (lastSyncTimestamp == 0L) {
+                null
+            } else {
+                DateFormatter.formatRelative(Instant.fromEpochMilliseconds(lastSyncTimestamp))
+            }
         }
-    }
     val lastSyncDisplay = dateLabel?.toDisplayString() ?: "—"
+
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(
-                horizontal = ObscuraDimens.Padding.m,
-                vertical = ObscuraDimens.Padding.s,
-            ),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = ObscuraDimens.Padding.m,
+                    vertical = ObscuraDimens.Padding.s,
+                ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = stringResource(
-                    Res.string.last_sync,
-                    lastSyncDisplay,
-                ),
+                text = stringResource(Res.string.last_sync, lastSyncDisplay),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Spacer(Modifier.width(ObscuraDimens.Padding.m))
+
         if (isSyncing) {
             CircularProgressIndicator(
                 modifier = Modifier.size(24.dp),

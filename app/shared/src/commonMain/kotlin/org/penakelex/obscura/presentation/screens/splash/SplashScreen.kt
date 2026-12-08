@@ -66,12 +66,12 @@ fun SplashScreen(
     }
 
     LaunchedEffect(sessionState) {
-        if (sessionState is SessionState.Loading) return@LaunchedEffect
+        if (sessionState is SessionState.Loading) {
+            return@LaunchedEffect
+        }
 
         coroutineScope {
-            val minDurationJob = async {
-                delay(MIN_SPLASH_DURATION_MS.milliseconds)
-            }
+            val minDurationJob = async { delay(MIN_SPLASH_DURATION_MS.milliseconds) }
             awaitAll(minDurationJob)
         }
 
@@ -94,11 +94,7 @@ fun SplashScreen(
         }
     }
 
-    SplashScreenContent(
-        appName = appName,
-        alpha = alpha,
-        scale = scale,
-    )
+    SplashScreenContent(appName = appName, alpha = alpha, scale = scale)
 }
 
 @Composable
@@ -108,15 +104,17 @@ private fun SplashScreenContent(
     scale: Float,
 ) {
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            modifier = Modifier
-                .alpha(alpha)
-                .scale(scale),
+            modifier =
+                Modifier
+                    .alpha(alpha)
+                    .scale(scale),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {

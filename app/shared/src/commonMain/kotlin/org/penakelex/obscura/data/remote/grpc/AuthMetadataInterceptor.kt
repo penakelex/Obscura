@@ -10,27 +10,22 @@ import io.grpc.MethodDescriptor
 import org.penakelex.obscura.data.storage.TokenStorage
 
 class AuthMetadataInterceptor(
-    private val tokenStorage: TokenStorage
+    private val tokenStorage: TokenStorage,
 ) : ClientInterceptor {
-
     override fun <ReqT, RespT> interceptCall(
         method: MethodDescriptor<ReqT, RespT>,
         callOptions: CallOptions,
-        next: Channel
+        next: Channel,
     ): ClientCall<ReqT, RespT> {
         val call = next.newCall(method, callOptions)
 
-        return object : ForwardingClientCall
-        .SimpleForwardingClientCall<ReqT, RespT>(call) {
+        return object : ForwardingClientCall.SimpleForwardingClientCall<ReqT, RespT>(call) {
             override fun start(
                 responseListener: Listener<RespT>,
-                headers: Metadata
+                headers: Metadata,
             ) {
                 tokenStorage.sessionFlow.value?.token?.let { token ->
-                    headers.put(
-                        AUTHORIZATION_KEY,
-                        "$BEARER_PREFIX$token"
-                    )
+                    headers.put(AUTHORIZATION_KEY, "$BEARER_PREFIX$token")
                 }
                 super.start(responseListener, headers)
             }
@@ -40,9 +35,7 @@ class AuthMetadataInterceptor(
     private companion object {
         const val BEARER_PREFIX = "Bearer "
 
-        val AUTHORIZATION_KEY: Metadata.Key<String> = Metadata.Key.of(
-            "authorization",
-            Metadata.ASCII_STRING_MARSHALLER
-        )
+        val AUTHORIZATION_KEY: Metadata.Key<String> =
+            Metadata.Key.of("authorization", Metadata.ASCII_STRING_MARSHALLER)
     }
 }

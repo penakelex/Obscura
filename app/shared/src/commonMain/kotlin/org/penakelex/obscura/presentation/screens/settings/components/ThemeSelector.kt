@@ -28,9 +28,7 @@ fun ThemeSelector(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(
-            ObscuraDimens.Padding.xs,
-        ),
+        verticalArrangement = Arrangement.spacedBy(ObscuraDimens.Padding.xs),
     ) {
         ThemeMode.entries.forEach { mode ->
             ThemeOption(
@@ -49,28 +47,26 @@ private fun ThemeOption(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val label = when (mode) {
-        ThemeMode.LIGHT -> stringResource(Res.string.theme_light)
-        ThemeMode.DARK -> stringResource(Res.string.theme_dark)
-        ThemeMode.SYSTEM -> stringResource(Res.string.theme_system)
-    }
+    val label =
+        when (mode) {
+            ThemeMode.LIGHT -> stringResource(Res.string.theme_light)
+            ThemeMode.DARK -> stringResource(Res.string.theme_dark)
+            ThemeMode.SYSTEM -> stringResource(Res.string.theme_system)
+        }
+
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(
-                horizontal = ObscuraDimens.Padding.m,
-                vertical = ObscuraDimens.Padding.s,
-            ),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(
+                    horizontal = ObscuraDimens.Padding.m,
+                    vertical = ObscuraDimens.Padding.s,
+                ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(
-            ObscuraDimens.Padding.m,
-        ),
+        horizontalArrangement = Arrangement.spacedBy(ObscuraDimens.Padding.m),
     ) {
-        RadioButton(
-            selected = isSelected,
-            onClick = onClick,
-        )
+        RadioButton(selected = isSelected, onClick = onClick)
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,

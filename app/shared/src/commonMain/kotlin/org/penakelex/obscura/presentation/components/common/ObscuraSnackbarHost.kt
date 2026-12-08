@@ -14,24 +14,22 @@ fun ObscuraSnackbarHost(
 ) {
     val currentMessage = hostState.currentMessage
 
-    SnackbarHost(
-        hostState = hostState.hostState,
-        modifier = modifier,
-    ) { data ->
-        val (containerColor, contentColor) = when (currentMessage) {
-            is UiMessage.Success ->
-                MaterialTheme.colorScheme.primary to
-                        MaterialTheme.colorScheme.onPrimary
-            is UiMessage.Error ->
-                MaterialTheme.colorScheme.error to
-                        MaterialTheme.colorScheme.onError
-            is UiMessage.Warning ->
-                MaterialTheme.colorScheme.tertiary to
-                        MaterialTheme.colorScheme.onTertiary
-            null ->
-                MaterialTheme.colorScheme.inverseSurface to
+    SnackbarHost(hostState = hostState.hostState, modifier = modifier) { data ->
+        val (containerColor, contentColor) =
+            when (currentMessage) {
+                is UiMessage.Success ->
+                    MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.onPrimary
+
+                is UiMessage.Error ->
+                    MaterialTheme.colorScheme.error to MaterialTheme.colorScheme.onError
+
+                is UiMessage.Warning ->
+                    MaterialTheme.colorScheme.tertiary to MaterialTheme.colorScheme.onTertiary
+
+                null ->
+                    MaterialTheme.colorScheme.inverseSurface to
                         MaterialTheme.colorScheme.inverseOnSurface
-        }
+            }
 
         Snackbar(
             snackbarData = data,

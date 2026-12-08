@@ -5,7 +5,11 @@ expect class KeyDeriver(
     saltSize: Int = DEFAULT_SALT_SIZE,
     keyLengthBits: Int = DERIVED_KEY_LENGTH_BITS,
 ) {
-    fun deriveKey(password: String, salt: ByteArray): ByteArray
+    fun deriveKey(
+        password: String,
+        salt: ByteArray,
+    ): ByteArray
+
     fun generateSalt(): ByteArray
 }
 

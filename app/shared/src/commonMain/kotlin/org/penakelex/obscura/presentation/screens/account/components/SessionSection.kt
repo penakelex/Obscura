@@ -21,9 +21,7 @@ fun SessionSection(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(
-            ObscuraDimens.Padding.m,
-        ),
+        verticalArrangement = Arrangement.spacedBy(ObscuraDimens.Padding.m),
     ) {
         ObscuraButton(
             text = stringResource(Res.string.logout),

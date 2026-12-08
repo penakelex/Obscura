@@ -34,23 +34,20 @@ fun ObscuraTopBar(
             if (onBackClick != null) {
                 IconButton(onClick = onBackClick) {
                     Icon(
-                        imageVector =
-                            Icons.AutoMirrored.Filled.ArrowBack,
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Navigate back",
                     )
                 }
             }
         },
         actions = { actions() },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-            scrolledContainerColor = Color.Unspecified,
-            navigationIconContentColor =
-                MaterialTheme.colorScheme.onSurface,
-            titleContentColor =
-                MaterialTheme.colorScheme.onSurface,
-            actionIconContentColor =
-                MaterialTheme.colorScheme.onSurfaceVariant
-        ),
+        colors =
+            TopAppBarDefaults.topAppBarColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+                scrolledContainerColor = Color.Unspecified,
+                navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                titleContentColor = MaterialTheme.colorScheme.onSurface,
+                actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
     )
 }

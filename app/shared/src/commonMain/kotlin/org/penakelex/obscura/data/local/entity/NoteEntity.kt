@@ -5,6 +5,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import org.penakelex.obscura.domain.model.common.CipherType
 import org.penakelex.obscura.domain.model.common.SyncStatus
+import kotlin.time.Instant
 
 @Entity(
     tableName = "notes",
@@ -13,14 +14,14 @@ import org.penakelex.obscura.domain.model.common.SyncStatus
         Index(value = ["isDeleted", "updatedAt"]),
         Index(value = ["isDeleted", "syncStatus"]),
         Index(value = ["isLocalOnly"]),
-    ]
+    ],
 )
 data class NoteEntity(
     @PrimaryKey
     val id: String,
     val encryptedData: ByteArray,
     val cipherType: CipherType = CipherType.DEFAULT,
-    val updatedAt: Long,
+    val updatedAt: Instant,
     val syncStatus: SyncStatus = SyncStatus.PENDING,
     val version: Int = 1,
     val isDeleted: Boolean = false,
@@ -37,7 +38,9 @@ data class NoteEntity(
         if (isDeleted != other.isDeleted) return false
         if (isLocalOnly != other.isLocalOnly) return false
         if (id != other.id) return false
-        if (!encryptedData.contentEquals(other.encryptedData)) return false
+        if (!encryptedData.contentEquals(other.encryptedData)) {
+            return false
+        }
         if (cipherType != other.cipherType) return false
         if (syncStatus != other.syncStatus) return false
 

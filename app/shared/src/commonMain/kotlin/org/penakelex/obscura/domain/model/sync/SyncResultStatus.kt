@@ -4,5 +4,5 @@ enum class SyncResultStatus {
     SUCCESS,
     PARTIAL,
     CONFLICT_RESOLVED,
-    AUTH_ERROR
+    AUTH_ERROR,
 }

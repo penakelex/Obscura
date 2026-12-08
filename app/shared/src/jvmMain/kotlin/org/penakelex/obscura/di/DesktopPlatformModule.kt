@@ -12,13 +12,14 @@ import org.penakelex.obscura.data.storage.TokenStorage
 import org.penakelex.obscura.presentation.util.clipboard.Clipboard
 import org.penakelex.obscura.presentation.util.clipboard.DesktopClipboard
 
-val desktopPlatformModule: Module = module {
-    single { DatabaseFactory() }
-    single { CryptoProvider() }
-    single { KeyDeriver() }
-    single { GuestKeyStorage() }
-    single { TokenStorage() }
-    single { SettingsStorage() }
-    single { AccountKeyStorage() }
-    single<Clipboard> { DesktopClipboard() }
-}
+val desktopPlatformModule: Module =
+    module {
+        single { DatabaseFactory() }
+        single { CryptoProvider() }
+        single { KeyDeriver() }
+        single { GuestKeyStorage() }
+        single { TokenStorage() }
+        single { SettingsStorage() }
+        single { AccountKeyStorage() }
+        single<Clipboard> { DesktopClipboard() }
+    }

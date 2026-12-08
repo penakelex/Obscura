@@ -26,58 +26,69 @@ class LoginUseCase(
         password: String,
         deviceInfo: String? = null,
     ) {
-        val errors = InputValidator.validateEmail(email) +
-                InputValidator.validatePassword(password)
-        if (errors.isNotEmpty()) {
-            throw ValidationException(errors)
-        }
+        validateInput(email, password)
 
         val normalizedEmail = email.trim().lowercase()
 
-        val guestNotes = migrateGuestNotesUseCase.decryptGuestNotes()
-        if (guestNotes.isNotEmpty()) {
-            logger.d { "Found ${guestNotes.size} guest note(s) to migrate" }
+        val guestDecryption = migrateGuestNotesUseCase.decryptGuestNotes()
+
+        if (guestDecryption.notes.isNotEmpty()) {
+            logger.d { "Found ${guestDecryption.notes.size} guest note(s) to migrate" }
         }
 
-        val saltBase64 = try {
-            authRepository.getChallenge(normalizedEmail)
-        } catch (e: Exception) {
-            throw e
-        }
-        val salt = Base64.decode(saltBase64)
-
+        val salt = Base64.decode(authRepository.getChallenge(normalizedEmail))
         val derived = keyDeriver.deriveKey(password, salt).toDerivedKeys()
 
-        val keyset = try {
+        val keyset =
             authRepository.login(
                 email = normalizedEmail,
                 authHash = Base64.encode(derived.authKey),
                 deviceInfo = deviceInfo,
             )
-        } catch (e: Exception) {
-            throw e
-        }
 
-        try {
-            cryptoProvider.initialize(
-                derived.masterKey,
-                keyset.encryptedKeyset
+        initializeCryptoOrLogout(derived.masterKey, keyset.encryptedKeyset)
+        accountKeyStorage.saveMasterKey(derived.masterKey)
+        migrateGuestNotes(guestDecryption)
+
+        logger.i { "User logged in: $normalizedEmail" }
+    }
+
+    private fun validateInput(
+        email: String,
+        password: String,
+    ) {
+        val errors =
+            listOfNotNull(
+                InputValidator.validateEmail(email),
+                InputValidator.validatePassword(password),
             )
-        } catch (_: CryptoException.KeysetDecryptionFailed) {
-            authRepository.logout()
-            throw AuthException.KeysetDecryptionFailed()
+
+        if (errors.isNotEmpty()) {
+            throw ValidationException(errors)
+        }
+    }
+
+    private suspend fun initializeCryptoOrLogout(
+        masterKey: ByteArray,
+        encryptedKeyset: String,
+    ) {
+        try {
+            cryptoProvider.initialize(masterKey, encryptedKeyset)
         } catch (_: CryptoException) {
             authRepository.logout()
             throw AuthException.KeysetDecryptionFailed()
         }
+    }
 
-        accountKeyStorage.saveMasterKey(derived.masterKey)
-
-        if (guestNotes.isNotEmpty()) {
-            migrateGuestNotesUseCase.reEncryptAndSave(guestNotes)
+    private suspend fun migrateGuestNotes(
+        guestDecryption: MigrateGuestNotesUseCase.GuestDecryptionResult,
+    ) {
+        if (guestDecryption.notes.isNotEmpty() || guestDecryption.failedCount > 0) {
+            migrateGuestNotesUseCase.reEncryptAndSave(
+                notes = guestDecryption.notes,
+                decryptionFailedCount = guestDecryption.failedCount,
+            )
         }
-
-        logger.i { "User logged in: $normalizedEmail" }
     }
 
     private companion object {

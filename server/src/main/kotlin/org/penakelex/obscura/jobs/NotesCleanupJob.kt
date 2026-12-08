@@ -12,15 +12,13 @@ import kotlin.time.Duration.Companion.hours
 
 class NotesCleanupJob(
     private val jobsConfig: ServerConfig.Jobs,
-    private val noteRepository: NoteRepository
+    private val noteRepository: NoteRepository,
 ) {
     private val logger = LoggerFactory.getLogger(NotesCleanupJob::class.java)
 
     fun start(scope: CoroutineScope): Job? {
         if (!jobsConfig.enabled) {
-            logger.info(
-                "Background jobs are disabled — NotesCleanupJob will not start"
-            )
+            logger.info("Background jobs are disabled — NotesCleanupJob will not start")
             return null
         }
 
@@ -29,7 +27,8 @@ class NotesCleanupJob(
 
         logger.info(
             "Starting NotesCleanupJob: interval={}h, retention={}d",
-            intervalHours, retentionDays
+            intervalHours,
+            retentionDays,
         )
 
         return scope.launch {
@@ -40,19 +39,23 @@ class NotesCleanupJob(
         }
     }
 
-    private suspend fun runCleanup(retentionDays: Int): Int = try {
-        val deleted = noteRepository.purgeOldDeletedNotes(retentionDays)
-        if (deleted > 0) {
-            logger.info(
-                "Notes cleanup completed: purged {} soft-deleted notes older than {} days",
-                deleted, retentionDays
-            )
-        } else {
-            logger.debug("Notes cleanup completed: nothing to purge")
+    private suspend fun runCleanup(retentionDays: Int): Int =
+        try {
+            val deleted = noteRepository.purgeOldDeletedNotes(retentionDays)
+
+            if (deleted > 0) {
+                logger.info(
+                    "Notes cleanup completed: purged {} soft-deleted notes older than {} days",
+                    deleted,
+                    retentionDays,
+                )
+            } else {
+                logger.debug("Notes cleanup completed: nothing to purge")
+            }
+
+            deleted
+        } catch (e: Exception) {
+            logger.error("Failed to clean up notes: {}", e.message, e)
+            0
         }
-        deleted
-    } catch (e: Exception) {
-        logger.error("Failed to clean up notes: {}", e.message, e)
-        0
-    }
 }

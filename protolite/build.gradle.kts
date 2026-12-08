@@ -11,13 +11,23 @@ dependencies {
     api(libs.kotlinx.coroutines.core)
 }
 
+tasks.matching { it.name.contains("ktlint", ignoreCase = true) }.configureEach {
+    enabled = false
+}
+
 protobuf {
     protoc {
-        artifact = libs.protoc.compiler.get().toString()
+        artifact =
+            libs.protoc.compiler
+                .get()
+                .toString()
     }
     plugins {
         create("grpc") {
-            artifact = libs.protoc.gen.grpc.java.get().toString()
+            artifact =
+                libs.protoc.gen.grpc.java
+                    .get()
+                    .toString()
         }
         create("grpckt") {
             artifact = "${libs.protoc.gen.grpc.kotlin.get()}:jdk8@jar"
@@ -26,8 +36,6 @@ protobuf {
     generateProtoTasks {
         all().forEach { task ->
             task.builtins {
-                // ✅ 'java' уже существует (создан автоматически kotlin("jvm"))
-                // Используем getByName вместо create
                 getByName("java") {
                     option("lite")
                 }
@@ -45,7 +53,6 @@ protobuf {
     }
 }
 
-// Читаем .proto файлы из модуля :proto
 sourceSets {
     main {
         proto {

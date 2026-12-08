@@ -32,19 +32,9 @@ fun AccountLinks(
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         if (isAuthenticated) {
-            AccountLinkItem(
-                label = stringResource(Res.string.account),
-                onClick = onAccountClick,
-            )
-            AccountLinkItem(
-                label = stringResource(Res.string.sessions),
-                onClick = onSessionsClick,
-            )
-            HorizontalDivider(
-                modifier = Modifier.padding(
-                    vertical = ObscuraDimens.Padding.s,
-                ),
-            )
+            AccountLinkItem(label = stringResource(Res.string.account), onClick = onAccountClick)
+            AccountLinkItem(label = stringResource(Res.string.sessions), onClick = onSessionsClick)
+            HorizontalDivider(modifier = Modifier.padding(vertical = ObscuraDimens.Padding.s))
             AccountLinkItem(
                 label = stringResource(Res.string.logout),
                 onClick = onLogoutClick,
@@ -56,14 +46,8 @@ fun AccountLinks(
                 isDestructive = true,
             )
         } else {
-            AccountLinkItem(
-                label = stringResource(Res.string.login),
-                onClick = onLoginClick,
-            )
-            AccountLinkItem(
-                label = stringResource(Res.string.register),
-                onClick = onRegisterClick,
-            )
+            AccountLinkItem(label = stringResource(Res.string.login), onClick = onLoginClick)
+            AccountLinkItem(label = stringResource(Res.string.register), onClick = onRegisterClick)
         }
     }
 }
@@ -75,20 +59,22 @@ private fun AccountLinkItem(
     onClick: () -> Unit,
     isDestructive: Boolean = false,
 ) {
-    val textColor = if (isDestructive) {
-        MaterialTheme.colorScheme.error
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
+    val textColor =
+        if (isDestructive) {
+            MaterialTheme.colorScheme.error
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        }
     Text(
         text = label,
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(
-                horizontal = ObscuraDimens.Padding.m,
-                vertical = ObscuraDimens.Padding.m,
-            ),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(
+                    horizontal = ObscuraDimens.Padding.m,
+                    vertical = ObscuraDimens.Padding.m,
+                ),
         style = MaterialTheme.typography.bodyLarge,
         color = textColor,
     )

@@ -22,10 +22,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import obscura.app.shared.generated.resources.Res
 import obscura.app.shared.generated.resources.device_info_optional
 import obscura.app.shared.generated.resources.device_info_placeholder
-import obscura.app.shared.generated.resources.have_account
-import obscura.app.shared.generated.resources.login
 import obscura.app.shared.generated.resources.email
 import obscura.app.shared.generated.resources.email_placeholder
+import obscura.app.shared.generated.resources.have_account
+import obscura.app.shared.generated.resources.login
 import obscura.app.shared.generated.resources.password
 import obscura.app.shared.generated.resources.password_warning
 import obscura.app.shared.generated.resources.register
@@ -49,9 +49,10 @@ fun RegisterForm(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = ObscuraDimens.Padding.l),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = ObscuraDimens.Padding.l),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(ObscuraDimens.Padding.m),
     ) {
@@ -124,10 +125,7 @@ fun RegisterForm(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            TextButton(
-                onClick = onLoginClick,
-                enabled = !state.isLoading,
-            ) {
+            TextButton(onClick = onLoginClick, enabled = !state.isLoading) {
                 Text(text = stringResource(Res.string.login))
             }
         }
@@ -138,10 +136,11 @@ fun RegisterForm(
 private fun PasswordWarningCard(modifier: Modifier = Modifier) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        ),
+        colors =
+            CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            ),
         shape = MaterialTheme.shapes.medium,
     ) {
         Row(
@@ -149,10 +148,7 @@ private fun PasswordWarningCard(modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(ObscuraDimens.Padding.s),
         ) {
-            Icon(
-                imageVector = Icons.Default.Info,
-                contentDescription = null,
-            )
+            Icon(imageVector = Icons.Default.Info, contentDescription = null)
             Text(
                 text = stringResource(Res.string.password_warning),
                 style = MaterialTheme.typography.bodySmall,

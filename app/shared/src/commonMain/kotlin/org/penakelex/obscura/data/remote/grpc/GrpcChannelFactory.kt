@@ -8,15 +8,11 @@ class GrpcChannelFactory(
     private val authInterceptor: AuthMetadataInterceptor,
 ) {
     fun create(): ManagedChannel {
-        val builder = OkHttpChannelBuilder
-            .forAddress(
-                NetworkConfig.Grpc.HOST,
-                NetworkConfig.Grpc.PORT,
-            )
-            .maxInboundMessageSize(
-                NetworkConfig.Grpc.MAX_INBOUND_MESSAGE_SIZE,
-            )
-            .intercept(authInterceptor)
+        val builder =
+            OkHttpChannelBuilder
+                .forAddress(NetworkConfig.Grpc.HOST, NetworkConfig.Grpc.PORT)
+                .maxInboundMessageSize(NetworkConfig.Grpc.MAX_INBOUND_MESSAGE_SIZE)
+                .intercept(authInterceptor)
 
         if (NetworkConfig.Grpc.USE_TLS) {
             builder.useTransportSecurity()

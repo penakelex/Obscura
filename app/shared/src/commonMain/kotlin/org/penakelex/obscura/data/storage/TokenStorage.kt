@@ -7,5 +7,6 @@ expect class TokenStorage {
     val sessionFlow: StateFlow<SessionData?>
 
     suspend fun save(session: SessionData)
+
     suspend fun clear()
 }

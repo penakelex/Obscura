@@ -7,9 +7,11 @@ import org.penakelex.obscura.domain.gateway.SettingsGateway
 import org.penakelex.obscura.domain.model.note.SyncableNote
 import org.penakelex.obscura.domain.repository.AuthRepository
 import org.penakelex.obscura.domain.repository.NoteRepository
+import kotlin.time.Instant
 
 class SyncNotesRestUseCase(
     private val noteRepository: NoteRepository,
+    private val syncApplier: NoteSyncApplier,
     private val authRepository: AuthRepository,
     private val settingsGateway: SettingsGateway,
     private val notesGateway: NotesGateway,
@@ -26,7 +28,7 @@ class SyncNotesRestUseCase(
             val result = executeSyncRound()
             logger.i {
                 "REST sync completed: applied ${result.appliedCount} local, " +
-                        "received ${result.receivedCount} server changes"
+                    "received ${result.receivedCount} server changes"
             }
             true
         } catch (e: SyncException.Unauthenticated) {
@@ -41,67 +43,28 @@ class SyncNotesRestUseCase(
 
     private suspend fun executeSyncRound(): SyncRoundResult {
         val pendingChanges = noteRepository.getPendingChanges()
-        val lastSyncTimestamp =
-            settingsGateway.get().lastSyncTimestamp
+        val lastSyncTimestamp = settingsGateway.get().lastSyncTimestamp
 
         logger.d {
-            "REST sync round: ${pendingChanges.size} pending changes, " +
-                    "lastSyncTs=$lastSyncTimestamp"
+            "REST sync round: ${pendingChanges.size} pending changes, lastSyncTs=$lastSyncTimestamp"
         }
 
         val result =
-            notesGateway.sync(pendingChanges, lastSyncTimestamp)
+            notesGateway.sync(pendingChanges, Instant.fromEpochMilliseconds(lastSyncTimestamp))
 
-        applyServerChanges(result.serverChanges)
-        markLocalAsSynced(pendingChanges)
-        settingsGateway.setLastSyncTimestamp(result.newSyncTimestamp)
+        syncApplier.applyServerChanges(result.serverChanges)
+        syncApplier.markLocalAsSynced(pendingChanges)
+        settingsGateway.setLastSyncTimestamp(result.newSyncTimestamp.toEpochMilliseconds())
 
         return SyncRoundResult(
             appliedCount = pendingChanges.size,
-            receivedCount = result.serverChanges.size
+            receivedCount = result.serverChanges.size,
         )
-    }
-
-    private suspend fun applyServerChanges(serverNotes: List<SyncableNote>) {
-        val localStates = noteRepository
-            .getSyncStates(serverNotes.map { it.id })
-            .associateBy { it.id }
-        for (serverNote in serverNotes) {
-            val localState = localStates[serverNote.id]
-            when {
-                localState == null -> {
-                    noteRepository.applyServerChanges(
-                        listOf(serverNote)
-                    )
-                }
-                serverNote.updatedAt > localState.updatedAt -> {
-                    noteRepository.resolveConflict(
-                        id = serverNote.id,
-                        serverEncryptedData = serverNote.encryptedData,
-                        serverCipherType = serverNote.cipherType,
-                        serverUpdatedAt = serverNote.updatedAt,
-                        serverIsDeleted = serverNote.isDeleted
-                    )
-                }
-                else -> {
-                    logger.d {
-                        "Ignoring older server note ${serverNote.id} (REST)"
-                    }
-                }
-            }
-        }
-    }
-
-    private suspend fun markLocalAsSynced(changes: List<SyncableNote>) {
-        changes.forEach { noteRepository.markSynced(it.id) }
-        if (changes.any { it.isDeleted }) {
-            noteRepository.purgeDeleted()
-        }
     }
 
     private data class SyncRoundResult(
         val appliedCount: Int,
-        val receivedCount: Int
+        val receivedCount: Int,
     )
 
     private companion object {

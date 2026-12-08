@@ -15,9 +15,7 @@ class AccountBootstrapUseCase(
 
     suspend operator fun invoke(): Boolean {
         if (cryptoProvider.isInitialized) {
-            logger.d {
-                "CryptoProvider already initialized, skipping bootstrap"
-            }
+            logger.d { "CryptoProvider already initialized, skipping bootstrap" }
             return true
         }
 
@@ -38,21 +36,16 @@ class AccountBootstrapUseCase(
         val masterKey = accountKeyStorage.loadMasterKey()
 
         if (masterKey == null) {
-            logger.w { "Session exists but master key is missing — " +
-                    "password entry required" }
+            logger.w { "Session exists but master key is missing — password entry required" }
             return false
         }
 
         return try {
             cryptoProvider.initialize(masterKey, encryptedKeyset)
-            logger.i {
-                "CryptoProvider restored from cached master key"
-            }
+            logger.i { "CryptoProvider restored from cached master key" }
             true
         } catch (e: CryptoException.KeysetDecryptionFailed) {
-            logger.e(e) {
-                "Cached master key cannot decrypt keyset — clearing cache"
-            }
+            logger.e(e) { "Cached master key cannot decrypt keyset — clearing cache" }
             accountKeyStorage.clear()
             false
         } catch (e: CryptoException) {

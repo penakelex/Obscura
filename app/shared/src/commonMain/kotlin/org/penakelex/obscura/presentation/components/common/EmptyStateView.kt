@@ -29,9 +29,10 @@ fun EmptyStateView(
     action: @Composable (() -> Unit)? = null,
 ) {
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(ObscuraDimens.Padding.xl),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .padding(ObscuraDimens.Padding.xl),
         contentAlignment = Alignment.Center,
     ) {
         Column(

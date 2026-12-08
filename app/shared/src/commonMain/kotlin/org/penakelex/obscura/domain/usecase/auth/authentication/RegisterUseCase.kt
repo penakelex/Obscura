@@ -4,6 +4,7 @@ import co.touchlab.kermit.Logger
 import org.penakelex.obscura.contract.rest.common.auth.KeysetData
 import org.penakelex.obscura.data.crypto.CryptoException
 import org.penakelex.obscura.data.crypto.CryptoProvider
+import org.penakelex.obscura.data.crypto.GuestCryptoManager
 import org.penakelex.obscura.data.crypto.KeyDeriver
 import org.penakelex.obscura.data.crypto.toDerivedKeys
 import org.penakelex.obscura.data.storage.AccountKeyStorage
@@ -19,6 +20,7 @@ class RegisterUseCase(
     private val keyDeriver: KeyDeriver,
     private val migrateGuestNotesUseCase: MigrateGuestNotesUseCase,
     private val accountKeyStorage: AccountKeyStorage,
+    private val guestCryptoManager: GuestCryptoManager,
 ) {
     private val logger = Logger.withTag(LOG_TAG)
 
@@ -27,57 +29,89 @@ class RegisterUseCase(
         password: String,
         deviceInfo: String? = null,
     ) {
-        val errors = buildList {
-            addAll(InputValidator.validateEmail(email))
-            addAll(InputValidator.validatePassword(password))
-            if (deviceInfo != null) {
-                addAll(InputValidator.validateDeviceInfo(deviceInfo))
-            }
-        }
-        if (errors.isNotEmpty()) {
-            throw ValidationException(errors)
-        }
+        validateInput(email, password, deviceInfo)
 
         val normalizedEmail = email.trim().lowercase()
 
-        val guestNotes = migrateGuestNotesUseCase.decryptGuestNotes()
-        if (guestNotes.isNotEmpty()) {
-            logger.d { "Found ${guestNotes.size} guest note(s) to migrate" }
+        val guestDecryption = migrateGuestNotesUseCase.decryptGuestNotes()
+
+        if (guestDecryption.notes.isNotEmpty()) {
+            logger.d { "Found ${guestDecryption.notes.size} guest note(s) to migrate" }
         }
 
         val salt = keyDeriver.generateSalt()
         val derived = keyDeriver.deriveKey(password, salt).toDerivedKeys()
 
-        val encryptedKeysetJson = try {
-            cryptoProvider.initialize(derived.masterKey, null)
-        } catch (_: CryptoException) {
-            throw AuthException.KeysetDecryptionFailed()
-        }
+        val encryptedKeysetJson =
+            try {
+                cryptoProvider.initialize(derived.masterKey, null)
+            } catch (_: CryptoException) {
+                throw AuthException.KeysetDecryptionFailed()
+            }
 
-        val keysetData = KeysetData(
-            salt = Base64.encode(salt),
-            encryptedKeyset = encryptedKeysetJson,
+        registerOrRestoreGuestMode(
+            email = normalizedEmail,
+            deviceInfo = deviceInfo,
+            authKey = derived.authKey,
+            keysetData =
+                KeysetData(
+                    salt = Base64.encode(salt),
+                    encryptedKeyset = encryptedKeysetJson,
+                ),
         )
 
+        accountKeyStorage.saveMasterKey(derived.masterKey)
+        migrateGuestNotes(guestDecryption)
+
+        logger.i { "User registered: $normalizedEmail" }
+    }
+
+    private fun validateInput(
+        email: String,
+        password: String,
+        deviceInfo: String?,
+    ) {
+        val errors =
+            listOfNotNull(
+                InputValidator.validateEmail(email),
+                InputValidator.validatePassword(password),
+                deviceInfo?.let { InputValidator.validateDeviceInfo(it) },
+            )
+
+        if (errors.isNotEmpty()) {
+            throw ValidationException(errors)
+        }
+    }
+
+    private suspend fun registerOrRestoreGuestMode(
+        email: String,
+        deviceInfo: String?,
+        authKey: ByteArray,
+        keysetData: KeysetData,
+    ) {
         try {
             authRepository.register(
-                email = normalizedEmail,
-                authHash = Base64.encode(derived.authKey),
+                email = email,
+                authHash = Base64.encode(authKey),
                 deviceInfo = deviceInfo?.takeIf { it.isNotBlank() },
                 keyset = keysetData,
             )
         } catch (e: Exception) {
             cryptoProvider.reset()
+            guestCryptoManager.initializeGuestMode()
             throw e
         }
+    }
 
-        accountKeyStorage.saveMasterKey(derived.masterKey)
-
-        if (guestNotes.isNotEmpty()) {
-            migrateGuestNotesUseCase.reEncryptAndSave(guestNotes)
+    private suspend fun migrateGuestNotes(
+        guestDecryption: MigrateGuestNotesUseCase.GuestDecryptionResult,
+    ) {
+        if (guestDecryption.notes.isNotEmpty() || guestDecryption.failedCount > 0) {
+            migrateGuestNotesUseCase.reEncryptAndSave(
+                notes = guestDecryption.notes,
+                decryptionFailedCount = guestDecryption.failedCount,
+            )
         }
-
-        logger.i { "User registered: $normalizedEmail" }
     }
 
     private companion object {

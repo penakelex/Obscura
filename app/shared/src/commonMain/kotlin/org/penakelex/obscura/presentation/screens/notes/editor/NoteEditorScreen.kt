@@ -41,16 +41,13 @@ import org.penakelex.obscura.presentation.util.event.toDisplayLabel
 fun NoteEditorScreen(
     noteId: String?,
     snackbarHostState: ObscuraSnackbarHostState,
-    viewModel: NoteEditorViewModel = koinViewModel {
-        parametersOf(noteId)
-    },
+    viewModel: NoteEditorViewModel = koinViewModel { parametersOf(noteId) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     val showDiscardDialog = remember { mutableStateOf(false) }
     val discardTitle = stringResource(Res.string.discard_changes)
-    val discardMessage =
-        stringResource(Res.string.discard_changes_confirm)
+    val discardMessage = stringResource(Res.string.discard_changes_confirm)
     val discardText = stringResource(Res.string.discard_changes)
     val cancelText = stringResource(Res.string.cancel)
 
@@ -59,18 +56,16 @@ fun NoteEditorScreen(
             when (event) {
                 is UiEvent.ShowSnackbar -> {
                     val actionLabel = event.action?.toDisplayLabel()
-                    val result = snackbarHostState.showSnackbar(
-                        message = event.message,
-                        actionLabel = actionLabel,
-                    )
+                    val result =
+                        snackbarHostState.showSnackbar(
+                            message = event.message,
+                            actionLabel = actionLabel,
+                        )
 
                     if (result == SnackbarResult.ActionPerformed) {
                         when (event.action) {
                             SnackbarAction.Retry -> viewModel.save()
-                            SnackbarAction.Undo,
-                            SnackbarAction.OpenDetails,
-                            null -> {
-                            }
+                            SnackbarAction.Undo, SnackbarAction.OpenDetails, null -> {}
                         }
                     }
                 }
@@ -83,8 +78,7 @@ fun NoteEditorScreen(
                     }
                 }
 
-                is UiEvent.Navigate -> {
-                }
+                is UiEvent.Navigate -> {}
             }
         }
     }
@@ -106,18 +100,23 @@ fun NoteEditorScreen(
 
     when {
         state.isLoading -> FullScreenLoading()
-        state.isDecryptionFailed -> ErrorScreen(
-            message = stringResource(Res.string.error_decryption_failed),
-            onRetry = null,
-        )
 
-        else -> NoteEditorContent(
-            state = state,
-            onContentChange = viewModel::onContentChange,
-            onCipherTypeChange = viewModel::onCipherTypeChange,
-            onBackClick = viewModel::onBackClick,
-            onSaveClick = viewModel::save,
-        )
+        state.isDecryptionFailed -> {
+            ErrorScreen(
+                message = stringResource(Res.string.error_decryption_failed),
+                onRetry = null,
+            )
+        }
+
+        else -> {
+            NoteEditorContent(
+                state = state,
+                onContentChange = viewModel::onContentChange,
+                onCipherTypeChange = viewModel::onCipherTypeChange,
+                onBackClick = viewModel::onBackClick,
+                onSaveClick = viewModel::save,
+            )
+        }
     }
 }
 
@@ -141,28 +140,28 @@ private fun NoteEditorContent(
         },
     ) { padding ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding),
         ) {
             CipherTypeSelector(
                 selectedCipher = state.cipherType,
                 onCipherSelected = onCipherTypeChange,
                 enabled = !state.isSaving,
-                modifier = Modifier
-                    .padding(vertical = ObscuraDimens.Padding.s),
+                modifier = Modifier.padding(vertical = ObscuraDimens.Padding.s),
             )
 
             MarkdownEditor(
                 content = state.content,
                 onContentChange = onContentChange,
-                placeholder =
-                    stringResource(Res.string.note_content_placeholder),
+                placeholder = stringResource(Res.string.note_content_placeholder),
                 enabled = !state.isSaving,
                 modifier = Modifier.fillMaxSize(),
             )
 
             val errorMessage = state.contentError?.toDisplayString()
+
             if (errorMessage != null) {
                 Text(
                     text = errorMessage,

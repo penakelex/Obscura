@@ -12,42 +12,43 @@ import org.penakelex.obscura.domain.model.common.SyncStatus
 import org.penakelex.obscura.domain.model.note.SyncableNote
 import org.penakelex.obscura.domain.model.sync.NotesSyncResult
 import kotlin.io.encoding.Base64
+import kotlin.time.Instant
 
 class NotesGatewayImpl(
-    private val notesApiClient: NotesApiClient
+    private val notesApiClient: NotesApiClient,
 ) : NotesGateway {
     override suspend fun sync(
         localChanges: List<SyncableNote>,
-        lastSyncTimestamp: Long,
-    ): NotesSyncResult = wrapApiExceptions {
-        val request = SyncRequest(
-            lastSyncTimestamp = lastSyncTimestamp,
-            changes = localChanges.map { it.toNoteChange() }
-        )
-        val response = notesApiClient.sync(request)
+        lastSyncTimestamp: Instant,
+    ): NotesSyncResult =
+        wrapApiExceptions {
+            val request =
+                SyncRequest(
+                    lastSyncTimestamp = lastSyncTimestamp,
+                    changes = localChanges.map { it.toNoteChange() },
+                )
+            val response = notesApiClient.sync(request)
 
-        println("Sync response: $response")
-
-        NotesSyncResult(
-            serverChanges = response.serverChanges.map {
-                it.toSyncableNote()
-            },
-            newSyncTimestamp = response.newSyncTimestamp,
-        )
-    }
+            NotesSyncResult(
+                serverChanges = response.serverChanges.map { it.toSyncableNote() },
+                newSyncTimestamp = response.newSyncTimestamp,
+            )
+        }
 
     override suspend fun listNotes(
         limit: Int?,
         offset: Int?,
         includeDeleted: Boolean,
-    ): List<SyncableNote> = wrapApiExceptions {
-        val response = notesApiClient.listNotes(
-            limit = limit,
-            offset = offset,
-            includeDeleted = includeDeleted
-        )
-        response.notes.map { it.toSyncableNote() }
-    }
+    ): List<SyncableNote> =
+        wrapApiExceptions {
+            val response =
+                notesApiClient.listNotes(
+                    limit = limit,
+                    offset = offset,
+                    includeDeleted = includeDeleted,
+                )
+            response.notes.map { it.toSyncableNote() }
+        }
 
     override suspend fun getNoteById(noteId: String): SyncableNote =
         wrapApiExceptions {
@@ -55,7 +56,7 @@ class NotesGatewayImpl(
             response.toSyncableNote()
         }
 
-    override suspend fun getDelta(since: Long): List<SyncableNote> =
+    override suspend fun getDelta(since: Instant): List<SyncableNote> =
         wrapApiExceptions {
             val response = notesApiClient.getDelta(since)
             response.notes.map { it.toSyncableNote() }
@@ -70,34 +71,38 @@ class NotesGatewayImpl(
 
     private fun mapApiException(e: ApiException): SyncException =
         when (e) {
-            is ApiException.Unauthorized ->
+            is ApiException.Unauthorized -> {
                 SyncException.Unauthenticated(e)
+            }
 
-            is ApiException.Network ->
+            is ApiException.Network -> {
                 SyncException.ServerUnavailable(e.cause ?: e)
+            }
 
-            is ApiException.Server ->
+            is ApiException.Server -> {
                 when (e.statusCode) {
                     in 500..599 -> SyncException.ServerUnavailable(e)
                     else -> SyncException.Unknown(e)
                 }
+            }
 
-            is ApiException.BadRequest ->
+            is ApiException.BadRequest -> {
                 SyncException.InvalidPayload(e)
+            }
 
-            is ApiException.Conflict,
-            is ApiException.NotFound,
-            is ApiException.Unknown ->
+            is ApiException.Conflict, is ApiException.NotFound, is ApiException.Unknown -> {
                 SyncException.Unknown(e)
+            }
         }
 
-    private fun SyncableNote.toNoteChange(): NoteChange = NoteChange(
-        id = id,
-        encryptedData = Base64.encode(encryptedData),
-        cipherType = cipherType.id,
-        updatedAt = updatedAt,
-        isDeleted = isDeleted
-    )
+    private fun SyncableNote.toNoteChange(): NoteChange =
+        NoteChange(
+            id = id,
+            encryptedData = Base64.encode(encryptedData),
+            cipherType = cipherType.id,
+            updatedAt = updatedAt,
+            isDeleted = isDeleted,
+        )
 
     private fun NoteResponse.toSyncableNote(): SyncableNote =
         SyncableNote(
@@ -107,6 +112,6 @@ class NotesGatewayImpl(
             updatedAt = updatedAt,
             isDeleted = isDeleted,
             version = 1,
-            syncStatus = SyncStatus.SYNCED
+            syncStatus = SyncStatus.SYNCED,
         )
 }

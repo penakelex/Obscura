@@ -1,18 +1,19 @@
 package org.penakelex.obscura.presentation.screens.notes.list.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EditNote
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 import obscura.app.shared.generated.resources.Res
 import obscura.app.shared.generated.resources.create_first_note
 import obscura.app.shared.generated.resources.no_notes
@@ -23,7 +24,6 @@ import org.penakelex.obscura.presentation.components.common.EmptyStateView
 import org.penakelex.obscura.presentation.screens.notes.list.NotesListUiState
 import org.penakelex.obscura.presentation.theme.ObscuraDimens
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotesListContent(
     state: NotesListUiState,
@@ -42,15 +42,14 @@ fun NotesListContent(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = ObscuraDimens.Padding.m,
-                end = ObscuraDimens.Padding.m,
-                top = ObscuraDimens.Padding.s,
-                bottom = ObscuraDimens.Padding.xxl,
-            ),
-            verticalArrangement = Arrangement.spacedBy(
-                ObscuraDimens.Padding.s,
-            ),
+            contentPadding =
+                PaddingValues(
+                    start = ObscuraDimens.Padding.m,
+                    end = ObscuraDimens.Padding.m,
+                    top = ObscuraDimens.Padding.s,
+                    bottom = ObscuraDimens.Padding.xxl,
+                ),
+            verticalArrangement = Arrangement.spacedBy(ObscuraDimens.Padding.s),
         ) {
             if (state.hasCorruptedNotes) {
                 item(key = "corrupted-banner") {
@@ -63,12 +62,17 @@ fun NotesListContent(
 
             if (state.filteredNotes.isEmpty()) {
                 item(key = "empty-state") {
-                    NotesListEmptyState(state = state)
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        NotesListEmptyState(
+                            modifier = Modifier.align(Alignment.Center),
+                            state = state,
+                        )
+                    }
                 }
             } else {
                 items(
                     items = state.filteredNotes,
-                    key = { it.id },
+                    key = { it.id to it.updatedAt },
                 ) { note ->
                     SwipeToDeleteNoteCard(
                         note = note,
@@ -78,9 +82,7 @@ fun NotesListContent(
                         onLongClick = { onNoteLongClick(note.id) },
                         onDelete = { onSwipeDelete(note.id) },
                         onToggleSelection = {
-                            onToggleNoteSelection(
-                                note.id
-                            )
+                            onToggleNoteSelection(note.id)
                         },
                     )
                 }
@@ -95,21 +97,22 @@ private fun NotesListEmptyState(
     modifier: Modifier = Modifier,
 ) {
     when {
-        state.searchQuery.isNotBlank() && !state.hasSearchResults ->
+        !state.hasNotes -> {
+            EmptyStateView(
+                title = stringResource(Res.string.no_notes),
+                message = stringResource(Res.string.create_first_note),
+                icon = Icons.Default.EditNote,
+                modifier = modifier,
+            )
+        }
+
+        state.searchQuery.isNotBlank() && !state.hasSearchResults -> {
             EmptyStateView(
                 title = stringResource(Res.string.no_search_results),
-                message = stringResource(
-                    Res.string.search_no_results_message,
-                ),
+                message = stringResource(Res.string.search_no_results_message),
                 icon = Icons.Default.EditNote,
-                modifier = modifier.padding(top = 64.dp),
+                modifier = modifier,
             )
-
-        !state.hasNotes -> EmptyStateView(
-            title = stringResource(Res.string.no_notes),
-            message = stringResource(Res.string.create_first_note),
-            icon = Icons.Default.EditNote,
-            modifier = modifier.padding(top = 64.dp),
-        )
+        }
     }
 }

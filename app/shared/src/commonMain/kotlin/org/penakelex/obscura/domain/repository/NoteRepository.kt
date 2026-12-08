@@ -6,34 +6,49 @@ import org.penakelex.obscura.domain.model.note.Note
 import org.penakelex.obscura.domain.model.note.NoteSyncState
 import org.penakelex.obscura.domain.model.note.NotesResult
 import org.penakelex.obscura.domain.model.note.SyncableNote
+import kotlin.time.Instant
 
 interface NoteRepository {
     fun observeNotes(): Flow<NotesResult>
+
     suspend fun getById(id: String): Note
+
     suspend fun create(
         content: String,
-        cipherType: CipherType = CipherType.DEFAULT
+        cipherType: CipherType = CipherType.DEFAULT,
     ): String
+
     suspend fun update(
         id: String,
         content: String,
-        cipherType: CipherType
+        cipherType: CipherType,
     )
+
     suspend fun delete(id: String)
+
     suspend fun getPendingChanges(): List<SyncableNote>
+
     suspend fun getPendingCount(): Int
+
     suspend fun markSynced(id: String)
+
+    suspend fun markAllSynced(ids: List<String>)
+
     suspend fun applyServerChanges(notes: List<SyncableNote>)
+
     suspend fun getSyncStates(ids: List<String>): List<NoteSyncState>
+
     suspend fun restore(id: String)
+
     suspend fun resolveConflict(
         id: String,
         serverEncryptedData: ByteArray,
         serverCipherType: CipherType,
-        serverUpdatedAt: Long,
-        serverIsDeleted: Boolean
+        serverUpdatedAt: Instant,
+        serverIsDeleted: Boolean,
     )
 
-    suspend fun purgeDeleted(): Int
+    suspend fun purgeSyncedTombstones(ids: List<String>): Int
+
     suspend fun clearAll()
 }

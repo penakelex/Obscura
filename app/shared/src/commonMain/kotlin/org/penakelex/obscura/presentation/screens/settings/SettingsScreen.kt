@@ -49,14 +49,9 @@ fun SettingsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val logoutTitle = stringResource(Res.string.logout_confirm_title)
-    val logoutMessage =
-        stringResource(Res.string.logout_confirm_message)
-    val logoutAllTitle = stringResource(
-        Res.string.logout_all_confirm_title,
-    )
-    val logoutAllMessage = stringResource(
-        Res.string.logout_all_confirm_message,
-    )
+    val logoutMessage = stringResource(Res.string.logout_confirm_message)
+    val logoutAllTitle = stringResource(Res.string.logout_all_confirm_title)
+    val logoutAllMessage = stringResource(Res.string.logout_all_confirm_message)
     val confirmText = stringResource(Res.string.logout)
     val cancelText = stringResource(Res.string.cancel)
     val showLogoutDialog = remember { mutableStateOf(false) }
@@ -67,23 +62,20 @@ fun SettingsScreen(
             when (event) {
                 is UiEvent.ShowSnackbar -> {
                     val actionLabel = event.action?.toDisplayLabel()
-                    val result = snackbarHostState.showSnackbar(
-                        message = event.message,
-                        actionLabel = actionLabel,
-                    )
+                    val result =
+                        snackbarHostState.showSnackbar(
+                            message = event.message,
+                            actionLabel = actionLabel,
+                        )
                     if (result == SnackbarResult.ActionPerformed) {
                         when (event.action) {
-                            SnackbarAction.Retry ->
-                                viewModel.onSyncNowClick()
-                            SnackbarAction.Undo,
-                            SnackbarAction.OpenDetails,
-                            null -> {
-                            }
+                            SnackbarAction.Retry -> viewModel.onSyncNowClick()
+                            SnackbarAction.Undo, SnackbarAction.OpenDetails, null -> {}
                         }
                     }
                 }
-                is UiEvent.Navigate, UiEvent.NavigateBack -> {
-                }
+
+                is UiEvent.Navigate, UiEvent.NavigateBack -> {}
             }
         }
     }
@@ -118,9 +110,10 @@ fun SettingsScreen(
         )
     }
 
-    when {
-        state.isLoading -> FullScreenLoading()
-        else -> SettingsScreenContent(
+    if (state.isLoading) {
+        FullScreenLoading()
+    } else {
+        SettingsScreenContent(
             state = state,
             onBackClick = onBackClick,
             onThemeSelected = viewModel::onThemeSelected,
@@ -154,31 +147,22 @@ private fun SettingsScreenContent(
 ) {
     Scaffold(
         topBar = {
-            ObscuraTopBar(
-                title = stringResource(Res.string.settings),
-                onBackClick = onBackClick,
-            )
+            ObscuraTopBar(title = stringResource(Res.string.settings), onBackClick = onBackClick)
         },
     ) { padding ->
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding),
         ) {
             item(key = "appearance") {
-                SettingsSection(
-                    title = stringResource(Res.string.appearance),
-                ) {
-                    ThemeSelector(
-                        selectedMode = state.themeMode,
-                        onModeSelected = onThemeSelected,
-                    )
+                SettingsSection(title = stringResource(Res.string.appearance)) {
+                    ThemeSelector(selectedMode = state.themeMode, onModeSelected = onThemeSelected)
                 }
             }
             item(key = "security") {
-                SettingsSection(
-                    title = stringResource(Res.string.security),
-                ) {
+                SettingsSection(title = stringResource(Res.string.security)) {
                     CipherSelector(
                         selectedCipher = state.defaultCipherType,
                         onCipherSelected = onCipherSelected,
@@ -186,9 +170,7 @@ private fun SettingsScreenContent(
                 }
             }
             item(key = "sync") {
-                SettingsSection(
-                    title = stringResource(Res.string.sync),
-                ) {
+                SettingsSection(title = stringResource(Res.string.sync)) {
                     SyncSettings(
                         isAutoSyncEnabled = state.isAutoSyncEnabled,
                         lastSyncTimestamp = state.lastSyncTimestamp,
@@ -200,9 +182,7 @@ private fun SettingsScreenContent(
                 }
             }
             item(key = "account") {
-                SettingsSection(
-                    title = stringResource(Res.string.account),
-                ) {
+                SettingsSection(title = stringResource(Res.string.account)) {
                     AccountLinks(
                         isAuthenticated = state.isAuthenticated,
                         onAccountClick = onAccountClick,

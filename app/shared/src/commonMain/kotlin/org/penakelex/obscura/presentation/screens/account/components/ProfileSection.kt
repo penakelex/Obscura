@@ -19,9 +19,7 @@ fun ProfileSection(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(
-            ObscuraDimens.Padding.s,
-        ),
+        verticalArrangement = Arrangement.spacedBy(ObscuraDimens.Padding.s),
     ) {
         Text(
             text = stringResource(Res.string.current_email),

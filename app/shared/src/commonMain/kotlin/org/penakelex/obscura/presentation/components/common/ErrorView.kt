@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,36 +20,21 @@ import androidx.compose.ui.text.style.TextAlign
 import org.penakelex.obscura.presentation.theme.ObscuraDimens
 
 @Composable
-fun InlineError(
-    message: String,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        text = message,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = ObscuraDimens.Padding.m),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.error,
-    )
-}
-
-@Composable
 fun ErrorScreen(
     message: String,
     modifier: Modifier = Modifier,
     onRetry: (() -> Unit)? = null,
 ) {
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(ObscuraDimens.Padding.xl),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .padding(ObscuraDimens.Padding.xl),
         contentAlignment = Alignment.Center,
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement =
-                Arrangement.spacedBy(ObscuraDimens.Padding.m),
+            verticalArrangement = Arrangement.spacedBy(ObscuraDimens.Padding.m),
         ) {
             Icon(
                 imageVector = Icons.Default.Warning,

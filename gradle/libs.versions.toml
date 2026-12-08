@@ -1,47 +1,51 @@
 [versions]
-agp = "9.2.1"
-android-compileSdk = "37"
+agp = "9.5.3"
+android-compileSdk = "37.2"
 android-minSdk = "24"
 android-targetSdk = "37"
 androidxActivity = "1.13.0"
-androidxLifecycle = "2.11.0-beta01"
-composeMultiplatform = "1.11.1"
-config = "1.4.9"
+androidxLifecycle = "2.11.0"
+composeMultiplatform = "1.13.0"
+config = "1.4.10"
 dotenvKotlin = "6.5.1"
-exposed = "1.3.0"
+exposed = "1.6.1"
 grpcKotlinStub = "1.5.0"
-grpcStub = "1.81.0"
-hikaricp = "7.0.2"
+grpcStub = "1.86.0"
+hikaricp = "7.1.0"
 javaxAnnotationApi = "1.3.2"
-koinKtor = "4.2.1"
-kotlin = "2.4.0"
+koinKtor = "4.2.2"
+kotlin = "2.5.0"
 kotlinxCoroutines = "1.11.0"
-kotlinxSerializationJson = "1.11.0"
-ktor = "3.5.0"
-logback = "1.5.34"
-material3 = "1.11.0-alpha07"
+kotlinxSerializationJson = "1.13.0"
+ktor = "3.6.2"
+logback = "1.6.8"
+material3 = "1.13.0"
 materialIconsExtended = "1.7.3"
-mockk = "1.14.11"
+mockk = "1.14.13"
 password4j = "1.8.4"
-postgresql = "42.7.11"
-protobufKotlin = "4.35.0"
-protobufPlugin = "0.10.0"
+postgresql = "42.7.15"
+protobufKotlin = "4.36.2"
+protobufPlugin = "0.10.1"
 testcontainers = "2.0.5"
 testcontainersPostgresql = "1.21.4"
-room = "2.8.4"
+room = "2.8.5"
 ksp = "2.3.7"
-sqlite = "2.6.2"
-kermit = "2.1.0"
-tink = "1.21.0"
-koin = "4.2.1"
-koin-compose = "4.2.1"
-ktorClient = "3.5.0"
-grpcOkhttp = "1.81.0"
+sqlite = "2.7.1"
+jna = "5.19.1"
+kermit = "2.2.0"
+tink = "1.24.0"
+koin = "4.2.2"
+koin-compose = "4.2.2"
+ktorClient = "3.6.2"
+grpcOkhttp = "1.86.0"
 androidxSecurityCrypto = "1.1.0"
-androidxDatastore = "1.2.1"
-navigation = "2.9.2"
-markdownRenderer = "0.41.0"
+androidxDatastore = "1.3.0"
+navigation = "2.10.0"
+markdownRenderer = "0.46.0"
 kotlinxDatetime = "0.8.0"
+detekt = "1.23.8"
+ktlintPlugin = "14.2.0"
+ktlint = "2.0.0-ALPHA-5"
 
 [libraries]
 config = { module = "com.typesafe:config", version.ref = "config" }
@@ -105,6 +109,7 @@ androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.r
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
+jna-platform = { module = "net.java.dev.jna:jna-platform", version.ref = "jna" }
 tink = { module = "com.google.crypto.tink:tink", version.ref = "tink" }
 tink-android = { module = "com.google.crypto.tink:tink-android", version.ref = "tink" }
 koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
@@ -134,3 +139,5 @@ protobuf = { id = "com.google.protobuf", version.ref = "protobufPlugin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 androidx-room = { id = "androidx.room", version.ref = "room" }
+detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
+ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlintPlugin" }

@@ -12,24 +12,18 @@ import kotlin.time.Duration.Companion.hours
 
 class SessionCleanupJob(
     private val jobsConfig: ServerConfig.Jobs,
-    private val sessionRepository: SessionRepository
+    private val sessionRepository: SessionRepository,
 ) {
-    private val logger =
-        LoggerFactory.getLogger(SessionCleanupJob::class.java)
+    private val logger = LoggerFactory.getLogger(SessionCleanupJob::class.java)
 
     fun start(scope: CoroutineScope): Job? {
         if (!jobsConfig.enabled) {
-            logger.info(
-                "Background jobs are disabled — SessionCleanupJob will not start"
-            )
+            logger.info("Background jobs are disabled — SessionCleanupJob will not start")
             return null
         }
 
         val intervalHours = jobsConfig.sessionCleanupIntervalHours
-        logger.info(
-            "Starting SessionCleanupJob with interval of {} hours",
-            intervalHours
-        )
+        logger.info("Starting SessionCleanupJob with interval of {} hours", intervalHours)
 
         return scope.launch {
             while (isActive) {
@@ -39,19 +33,22 @@ class SessionCleanupJob(
         }
     }
 
-    private suspend fun runCleanup(): Int = try {
-        val deleted = sessionRepository.deleteExpiredAndInactive()
-        if (deleted > 0) {
-            logger.info(
-                "Session cleanup completed: removed {} expired/inactive sessions",
-                deleted
-            )
-        } else {
-            logger.debug("Session cleanup completed: nothing to remove")
+    private suspend fun runCleanup(): Int =
+        try {
+            val deleted = sessionRepository.deleteExpiredAndInactive()
+
+            if (deleted > 0) {
+                logger.info(
+                    "Session cleanup completed: removed {} expired/inactive sessions",
+                    deleted,
+                )
+            } else {
+                logger.debug("Session cleanup completed: nothing to remove")
+            }
+
+            deleted
+        } catch (e: Exception) {
+            logger.error("Failed to clean up sessions: {}", e.message, e)
+            0
         }
-        deleted
-    } catch (e: Exception) {
-        logger.error("Failed to clean up sessions: {}", e.message, e)
-        0
-    }
 }

@@ -34,7 +34,9 @@ class LoginViewModel(
     }
 
     fun onPasswordChange(password: String) {
-        _uiState.update { it.copy(password = password, passwordError = null) }
+        _uiState.update {
+            it.copy(password = password, passwordError = null)
+        }
     }
 
     fun onDeviceInfoChange(deviceInfo: String) {
@@ -45,9 +47,14 @@ class LoginViewModel(
 
     fun login() {
         val state = _uiState.value
-        if (state.isLoading || !state.isLoginEnabled) return
+
+        if (state.isLoading || !state.isLoginEnabled) {
+            return
+        }
+
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
+
             try {
                 loginUseCase(
                     email = state.email,
@@ -57,13 +64,9 @@ class LoginViewModel(
             } catch (e: ValidationException) {
                 handleValidationErrors(e)
             } catch (e: AuthException) {
-                _events.send(
-                    UiEvent.ShowSnackbar(message = UiMessageMapper.map(e))
-                )
+                _events.send(UiEvent.ShowSnackbar(message = UiMessageMapper.map(e)))
             } catch (e: Exception) {
-                _events.send(
-                    UiEvent.ShowSnackbar(message = UiMessageMapper.map(e))
-                )
+                _events.send(UiEvent.ShowSnackbar(message = UiMessageMapper.map(e)))
             } finally {
                 _uiState.update { it.copy(isLoading = false) }
             }
@@ -87,10 +90,7 @@ class LoginViewModel(
         val emailError = UiErrorMapper.mapForField(e, "email")
         val passwordError = UiErrorMapper.mapForField(e, "password")
         _uiState.update {
-            it.copy(
-                emailError = emailError,
-                passwordError = passwordError,
-            )
+            it.copy(emailError = emailError, passwordError = passwordError)
         }
     }
 }

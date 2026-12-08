@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
@@ -24,7 +23,6 @@ import org.jetbrains.compose.resources.stringResource
 import org.penakelex.obscura.domain.model.note.Note
 import org.penakelex.obscura.presentation.theme.ObscuraDimens
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SwipeToDeleteNoteCard(
     note: Note,
@@ -36,11 +34,10 @@ fun SwipeToDeleteNoteCard(
     onToggleSelection: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val dismissState = rememberSwipeToDismissBoxState(
-        positionalThreshold = { totalDistance ->
-            totalDistance * 0.35f
-        },
-    )
+    val dismissState =
+        rememberSwipeToDismissBoxState(
+            positionalThreshold = { totalDistance -> totalDistance * 0.35f },
+        )
 
     SwipeToDismissBox(
         state = dismissState,
@@ -64,24 +61,23 @@ fun SwipeToDeleteNoteCard(
 @Composable
 private fun SwipeDeleteBackground(modifier: Modifier = Modifier) {
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(
-                color = MaterialTheme.colorScheme.errorContainer,
-                shape = MaterialTheme.shapes.medium,
-            )
-            .padding(ObscuraDimens.Padding.s),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    shape = MaterialTheme.shapes.medium,
+                ).padding(ObscuraDimens.Padding.s),
         contentAlignment = Alignment.CenterEnd,
     ) {
         Row(
-            modifier = Modifier.padding(
-                horizontal = ObscuraDimens.Padding.m,
-                vertical = ObscuraDimens.Padding.s,
-            ),
+            modifier =
+                Modifier.padding(
+                    horizontal = ObscuraDimens.Padding.m,
+                    vertical = ObscuraDimens.Padding.s,
+                ),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(
-                ObscuraDimens.Padding.xs,
-            ),
+            horizontalArrangement = Arrangement.spacedBy(ObscuraDimens.Padding.xs),
         ) {
             Icon(
                 imageVector = Icons.Default.Delete,

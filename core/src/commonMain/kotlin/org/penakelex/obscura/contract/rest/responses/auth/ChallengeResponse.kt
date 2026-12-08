@@ -4,5 +4,5 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class ChallengeResponse(
-    val salt: String
+    val salt: String,
 )

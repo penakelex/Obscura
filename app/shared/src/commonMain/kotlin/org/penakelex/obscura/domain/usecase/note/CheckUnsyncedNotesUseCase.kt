@@ -5,6 +5,5 @@ import org.penakelex.obscura.domain.repository.NoteRepository
 class CheckUnsyncedNotesUseCase(
     private val noteRepository: NoteRepository,
 ) {
-    suspend operator fun invoke(): Int =
-        noteRepository.getPendingCount()
+    suspend operator fun invoke(): Int = noteRepository.getPendingCount()
 }

@@ -12,49 +12,51 @@ import org.penakelex.obscura.contract.rest.responses.sync.DeltaResponse
 import org.penakelex.obscura.contract.rest.responses.sync.SyncResponse
 import org.penakelex.obscura.data.remote.config.NetworkConfig
 import org.penakelex.obscura.data.storage.TokenStorage
+import kotlin.time.Instant
 
 class NotesApiClient(
     client: HttpClient,
     private val tokenStorage: TokenStorage,
     baseUrl: String = NetworkConfig.Rest.BASE_URL,
-    json: Json = Json { ignoreUnknownKeys = true }
+    json: Json = Json { ignoreUnknownKeys = true },
 ) : BaseApiClient(client, baseUrl, json) {
-    private val paths = NetworkConfig.Rest.Paths
-
     suspend fun listNotes(
         limit: Int? = null,
         offset: Int? = null,
-        includeDeleted: Boolean = false
-    ): NotesListResponse = execute {
-        client.get("$baseUrl${paths.NOTES_LIST}") {
-            bearerAuth(requireToken())
-            limit?.let { parameter("limit", it) }
-            offset?.let { parameter("offset", it) }
-            parameter("includeDeleted", includeDeleted)
+        includeDeleted: Boolean = false,
+    ): NotesListResponse =
+        execute {
+            client.get(endpoint(paths.NOTES_LIST)) {
+                bearerAuth(requireToken())
+                limit?.let { parameter("limit", it) }
+                offset?.let { parameter("offset", it) }
+                parameter("includeDeleted", includeDeleted)
+            }
         }
-    }
 
-    suspend fun getNoteById(noteId: String): NoteResponse = execute {
-        client.get("$baseUrl${paths.NOTES_LIST}/$noteId") {
-            bearerAuth(requireToken())
+    suspend fun getNoteById(noteId: String): NoteResponse =
+        execute {
+            client.get(endpoint(paths.NOTES_LIST) + "/$noteId") {
+                bearerAuth(requireToken())
+            }
         }
-    }
 
-    suspend fun sync(request: SyncRequest): SyncResponse = execute {
-        client.post("$baseUrl${paths.NOTES_SYNC}") {
-            bearerAuth(requireToken())
-            jsonBody(request)
+    suspend fun sync(request: SyncRequest): SyncResponse =
+        execute {
+            client.post(endpoint(paths.NOTES_SYNC)) {
+                bearerAuth(requireToken())
+                jsonBody(request)
+            }
         }
-    }
 
-    suspend fun getDelta(since: Long): DeltaResponse = execute {
-        client.get("$baseUrl${paths.NOTES_DELTA}") {
-            bearerAuth(requireToken())
-            parameter("since", since)
+    suspend fun getDelta(since: Instant): DeltaResponse =
+        execute {
+            client.get(endpoint(paths.NOTES_DELTA)) {
+                bearerAuth(requireToken())
+                parameter("since", since)
+            }
         }
-    }
 
     private fun requireToken(): String =
-        tokenStorage.sessionFlow.value?.token
-            ?: throw IllegalStateException("Not authenticated")
+        tokenStorage.sessionFlow.value?.token ?: throw IllegalStateException("Not authenticated")
 }

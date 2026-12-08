@@ -8,14 +8,12 @@ import org.penakelex.obscura.config.ServerConfig
 import org.penakelex.obscura.di.appModule
 import org.penakelex.obscura.di.grpcModule
 
-fun Application.configureDependencyInjection(
-    serverConfig: ServerConfig
-) {
+fun Application.configureDependencyInjection(serverConfig: ServerConfig) {
     install(Koin) {
         slf4jLogger()
         modules(
             appModule(serverConfig),
-            grpcModule(serverConfig)
+            grpcModule(serverConfig),
         )
     }
 }

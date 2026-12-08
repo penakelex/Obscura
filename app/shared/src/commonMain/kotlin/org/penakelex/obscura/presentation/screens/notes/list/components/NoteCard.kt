@@ -56,69 +56,73 @@ fun NoteCard(
     onToggleSelection: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val title = remember(note.content) {
-        NoteContentParser.extractTitle(note.content)
-    }
-    val preview = remember(note.content, title) {
-        NoteContentParser.extractPreview(
-            content = note.content,
-            titleToExclude = title,
-        )
-    }
-    val dateLabel = remember(note.updatedAt) {
-        DateFormatter.formatRelative(note.updatedAt)
-    }
+    val title = remember(note.content) { NoteContentParser.extractTitle(note.content) }
+    val preview =
+        remember(note.content, title) {
+            NoteContentParser.extractPreview(content = note.content, titleToExclude = title)
+        }
+    val dateLabel = remember(note.updatedAt) { DateFormatter.formatRelative(note.updatedAt) }
 
     val containerColor by animateColorAsState(
-        targetValue = if (isSelected) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.surface
-        },
+        targetValue =
+            if (isSelected) {
+                MaterialTheme.colorScheme.primaryContainer
+            } else {
+                MaterialTheme.colorScheme.surface
+            },
         label = "NoteCardContainer",
     )
 
     Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .combinedClickable(
-                onClick = onClick,
-                onLongClick = onLongClick,
-            ),
-        colors = CardDefaults.cardColors(
-            containerColor = containerColor,
-        ),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = onLongClick,
+                ),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
         shape = MaterialTheme.shapes.medium,
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = if (isSelected) 4.dp else 1.dp,
-        ),
+        elevation =
+            CardDefaults.cardElevation(
+                defaultElevation =
+                    if (isSelected) {
+                        4.dp
+                    } else {
+                        1.dp
+                    },
+            ),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(ObscuraDimens.Padding.m),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(ObscuraDimens.Padding.m),
             verticalAlignment = Alignment.Top,
         ) {
             AnimatedVisibility(visible = isSelectionMode) {
                 Box(
-                    modifier = Modifier
-                        .padding(end = ObscuraDimens.Padding.s)
-                        .size(24.dp)
-                        .clickable(onClick = onToggleSelection),
+                    modifier =
+                        Modifier
+                            .padding(end = ObscuraDimens.Padding.s)
+                            .size(24.dp)
+                            .clickable(onClick = onToggleSelection),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = if (isSelected) {
-                            Icons.Filled.CheckCircle
-                        } else {
-                            Icons.Outlined.Circle
-                        },
+                        imageVector =
+                            if (isSelected) {
+                                Icons.Filled.CheckCircle
+                            } else {
+                                Icons.Outlined.Circle
+                            },
                         contentDescription = null,
-                        tint = if (isSelected) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
+                        tint =
+                            if (isSelected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
@@ -129,8 +133,9 @@ fun NoteCard(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    text = title?.takeIf { it.isNotBlank() }
-                        ?: stringResource(Res.string.untitled_note),
+                    text =
+                        title?.takeIf { it.isNotBlank() }
+                            ?: stringResource(Res.string.untitled_note),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
@@ -151,17 +156,12 @@ fun NoteCard(
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(
-                        ObscuraDimens.Padding.s
-                    ),
+                    horizontalArrangement = Arrangement.spacedBy(ObscuraDimens.Padding.s),
                 ) {
                     if (note.isLocalOnly) {
                         LocalOnlyIndicator()
                     } else {
-                        SyncStatusIndicator(
-                            status = note.syncStatus,
-                            showLabel = true,
-                        )
+                        SyncStatusIndicator(status = note.syncStatus, showLabel = true)
                     }
 
                     Spacer(Modifier.width(4.dp))
@@ -200,9 +200,7 @@ private fun LocalOnlyIndicator(modifier: Modifier = Modifier) {
     ) {
         Icon(
             imageVector = Icons.Outlined.CloudOff,
-            contentDescription = stringResource(
-                Res.string.note_local_only_description
-            ),
+            contentDescription = stringResource(Res.string.note_local_only_description),
             modifier = Modifier.size(14.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -217,9 +215,6 @@ private fun LocalOnlyIndicator(modifier: Modifier = Modifier) {
 @Composable
 private fun CipherType.displayName(): String =
     when (this) {
-        CipherType.AES_GCM ->
-            stringResource(Res.string.cipher_aes_gcm_short)
-
-        CipherType.XCHACHA20_POLY1305 ->
-            stringResource(Res.string.cipher_xchacha20_short)
+        CipherType.AES_GCM -> stringResource(Res.string.cipher_aes_gcm_short)
+        CipherType.XCHACHA20_POLY1305 -> stringResource(Res.string.cipher_xchacha20_short)
     }

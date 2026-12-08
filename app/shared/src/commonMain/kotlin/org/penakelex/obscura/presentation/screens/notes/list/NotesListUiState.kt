@@ -24,13 +24,12 @@ data class NotesListUiState(
         } else {
             val query = searchQuery.trim().lowercase()
             source.filter { note ->
-                val title = NoteContentParser
-                    .extractTitle(note.content)
-                    ?.lowercase()
-                    .orEmpty()
-                val preview = NoteContentParser
-                    .extractPreview(note.content)
-                    .lowercase()
+                val title =
+                    NoteContentParser
+                        .extractTitle(note.content)
+                        ?.lowercase()
+                        .orEmpty()
+                val preview = NoteContentParser.extractPreview(note.content).lowercase()
                 title.contains(query) || preview.contains(query)
             }
         }
@@ -43,6 +42,7 @@ data class NotesListUiState(
     val selectedCount: Int get() = selectedNoteIds.size
     val isAnySelected: Boolean get() = selectedNoteIds.isNotEmpty()
     val isAllSelected: Boolean
-        get() = filteredNotes.isNotEmpty() &&
+        get() =
+            filteredNotes.isNotEmpty() &&
                 filteredNotes.all { it.id in selectedNoteIds }
 }

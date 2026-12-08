@@ -6,8 +6,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,7 +31,6 @@ import org.penakelex.obscura.presentation.theme.ObscuraDimens
 import org.penakelex.obscura.presentation.util.event.UiEvent
 import org.penakelex.obscura.presentation.util.event.toDisplayLabel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SessionsScreen(
     snackbarHostState: ObscuraSnackbarHostState,
@@ -55,8 +54,8 @@ fun SessionsScreen(
                         actionLabel = event.action?.toDisplayLabel(),
                     )
                 }
-                is UiEvent.Navigate, UiEvent.NavigateBack -> {
-                }
+
+                is UiEvent.Navigate, UiEvent.NavigateBack -> {}
             }
         }
     }
@@ -79,9 +78,10 @@ fun SessionsScreen(
         )
     }
 
-    when {
-        state.isLoading -> FullScreenLoading()
-        else -> SessionsScreenContent(
+    if (state.isLoading) {
+        FullScreenLoading()
+    } else {
+        SessionsScreenContent(
             state = state,
             onBackClick = onBackClick,
             onRefresh = viewModel::onRefresh,
@@ -93,7 +93,6 @@ fun SessionsScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SessionsScreenContent(
     state: SessionsUiState,
@@ -103,35 +102,26 @@ private fun SessionsScreenContent(
 ) {
     Scaffold(
         topBar = {
-            ObscuraTopBar(
-                title = stringResource(Res.string.sessions),
-                onBackClick = onBackClick,
-            )
+            ObscuraTopBar(title = stringResource(Res.string.sessions), onBackClick = onBackClick)
         },
     ) { padding ->
-        androidx.compose.material3.pulltorefresh.PullToRefreshBox(
+        PullToRefreshBox(
             isRefreshing = state.isRefreshing,
             onRefresh = onRefresh,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding),
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(ObscuraDimens.Padding.m),
-                verticalArrangement = Arrangement.spacedBy(
-                    ObscuraDimens.Padding.s,
-                ),
+                verticalArrangement = Arrangement.spacedBy(ObscuraDimens.Padding.s),
             ) {
-                items(
-                    items = state.sessions,
-                    key = { it.id },
-                ) { session ->
+                items(items = state.sessions, key = { it.id }) { session ->
                     SessionCard(
                         session = session,
-                        onRevokeClick = {
-                            onRevokeSessionClick(session.id)
-                        },
+                        onRevokeClick = { onRevokeSessionClick(session.id) },
                     )
                 }
             }

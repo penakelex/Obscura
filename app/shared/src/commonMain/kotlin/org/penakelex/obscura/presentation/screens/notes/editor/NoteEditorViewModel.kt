@@ -7,7 +7,6 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
@@ -36,9 +35,8 @@ class NoteEditorViewModel(
     private val syncNotesUseCase: SyncNotesUseCase,
     private val navigator: Navigator,
 ) : ViewModel() {
-
     private val _uiState = MutableStateFlow(NoteEditorUiState(noteId = noteId))
-    val uiState: StateFlow<NoteEditorUiState> = _uiState.asStateFlow()
+    val uiState = _uiState.asStateFlow()
 
     private val _events = Channel<UiEvent>(Channel.BUFFERED)
     val events: Flow<UiEvent> = _events.receiveAsFlow()
@@ -57,10 +55,7 @@ class NoteEditorViewModel(
             } else {
                 val settings = getSettingsUseCase.get()
                 _uiState.update {
-                    it.copy(
-                        cipherType = settings.defaultCipherType,
-                        isLoading = false,
-                    )
+                    it.copy(cipherType = settings.defaultCipherType, isLoading = false)
                 }
             }
         }
@@ -81,29 +76,14 @@ class NoteEditorViewModel(
             }
         } catch (_: ObscuraDomainException.DecryptionException) {
             _uiState.update {
-                it.copy(
-                    isLoading = false,
-                    isDecryptionFailed = true,
-                )
+                it.copy(isLoading = false, isDecryptionFailed = true)
             }
-            _events.send(
-                UiEvent.ShowSnackbar(
-                    message = UiMessage.Error.DecryptionFailed,
-                )
-            )
+            _events.send(UiEvent.ShowSnackbar(message = UiMessage.Error.DecryptionFailed))
         } catch (_: ObscuraDomainException.NoteNotFoundException) {
-            _events.send(
-                UiEvent.ShowSnackbar(
-                    message = UiMessage.Error.NoteNotFound(id),
-                )
-            )
+            _events.send(UiEvent.ShowSnackbar(message = UiMessage.Error.NoteNotFound(id)))
             navigator.navigateBack()
         } catch (e: Exception) {
-            _events.send(
-                UiEvent.ShowSnackbar(
-                    message = UiMessage.Error.Unknown(e.message),
-                )
-            )
+            _events.send(UiEvent.ShowSnackbar(message = UiMessage.Error.Unknown(e.message)))
         }
     }
 
@@ -120,75 +100,61 @@ class NoteEditorViewModel(
 
     fun onCipherTypeChange(cipherType: CipherType) {
         _uiState.update {
-            it.copy(
-                cipherType = cipherType,
-                hasUnsavedChanges = true,
-            )
+            it.copy(cipherType = cipherType, hasUnsavedChanges = true)
         }
         scheduleAutoSave()
     }
 
     private fun scheduleAutoSave() {
         autoSaveJob?.cancel()
-        autoSaveJob = viewModelScope.launch {
-            delay(AUTO_SAVE_DELAY_MILLIS.milliseconds)
-            val state = _uiState.value
-            if (state.hasUnsavedChanges && state.content.isNotBlank()) {
-                save()
+        autoSaveJob =
+            viewModelScope.launch {
+                delay(AUTO_SAVE_DELAY_MILLIS.milliseconds)
+                val state = _uiState.value
+
+                if (state.hasUnsavedChanges && state.content.isNotBlank()) {
+                    save()
+                }
             }
-        }
     }
 
     fun save() {
         val state = _uiState.value
-        if (!state.isSaveEnabled) return
+
+        if (!state.isSaveEnabled) {
+            return
+        }
 
         autoSaveJob?.cancel()
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true) }
+
             try {
-                val savedId = if (state.noteId != null) {
-                    updateNoteUseCase(
-                        id = state.noteId,
-                        content = state.content,
-                        cipherType = state.cipherType,
-                    )
-                    state.noteId
-                } else {
-                    createNoteUseCase(
-                        content = state.content,
-                        cipherType = state.cipherType,
-                    )
-                }
+                val savedId =
+                    if (state.noteId != null) {
+                        updateNoteUseCase(
+                            id = state.noteId,
+                            content = state.content,
+                            cipherType = state.cipherType,
+                        )
+                        state.noteId
+                    } else {
+                        createNoteUseCase(content = state.content, cipherType = state.cipherType)
+                    }
                 initialContent = state.content
                 _uiState.update {
-                    it.copy(
-                        noteId = savedId,
-                        isSaving = false,
-                        hasUnsavedChanges = false,
-                    )
+                    it.copy(noteId = savedId, isSaving = false, hasUnsavedChanges = false)
                 }
-                _events.send(
-                    UiEvent.ShowSnackbar(
-                        message = UiMessage.Success.NoteSaved,
-                    )
-                )
+                _events.send(UiEvent.ShowSnackbar(message = UiMessage.Success.NoteSaved))
                 triggerSync()
             } catch (e: ValidationException) {
                 val contentError = UiErrorMapper.mapForField(e, "content")
                 _uiState.update {
-                    it.copy(
-                        isSaving = false,
-                        contentError = contentError,
-                    )
+                    it.copy(isSaving = false, contentError = contentError)
                 }
             } catch (e: Exception) {
                 _uiState.update { it.copy(isSaving = false) }
-                _events.send(
-                    UiEvent.ShowSnackbar(
-                        message = UiMessageMapper.map(e),
-                    )
-                )
+                _events.send(UiEvent.ShowSnackbar(message = UiMessageMapper.map(e)))
             }
         }
     }

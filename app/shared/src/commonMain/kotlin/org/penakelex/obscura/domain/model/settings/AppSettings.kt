@@ -8,5 +8,5 @@ data class AppSettings(
     val defaultCipherType: CipherType = CipherType.DEFAULT,
     val themeMode: ThemeMode = ThemeMode.DEFAULT,
     val isAutoSyncEnabled: Boolean = true,
-    val lastSyncTimestamp: Long = 0L
+    val lastSyncTimestamp: Long = 0L,
 )

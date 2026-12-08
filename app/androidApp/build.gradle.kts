@@ -27,12 +27,29 @@ dependencies {
 
 android {
     namespace = "org.penakelex.obscura"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
+    compileSdk {
+        val parts =
+            libs.versions.android.compileSdk
+                .get()
+                .split(".")
+        version =
+            release(parts[0].toInt()) {
+                if (parts.size > 1) {
+                    minorApiLevel = parts[1].toInt()
+                }
+            }
+    }
 
     defaultConfig {
         applicationId = "org.penakelex.obscura"
-        minSdk = libs.versions.android.minSdk.get().toInt()
-        targetSdk = libs.versions.android.targetSdk.get().toInt()
+        minSdk =
+            libs.versions.android.minSdk
+                .get()
+                .toInt()
+        targetSdk =
+            libs.versions.android.targetSdk
+                .get()
+                .toInt()
         versionCode = 1
         versionName = "1.0"
     }

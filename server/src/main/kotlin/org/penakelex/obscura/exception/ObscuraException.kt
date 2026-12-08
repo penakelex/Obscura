@@ -6,5 +6,5 @@ abstract class ObscuraException(
     val errorCode: String,
     val httpStatus: HttpStatusCode,
     message: String,
-    cause: Throwable? = null
+    cause: Throwable? = null,
 ) : RuntimeException(message, cause)

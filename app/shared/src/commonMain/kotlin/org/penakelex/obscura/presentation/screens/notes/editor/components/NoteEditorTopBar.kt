@@ -38,11 +38,12 @@ fun NoteEditorTopBar(
     TopAppBar(
         title = {
             Text(
-                text = if (isEditMode) {
-                    stringResource(Res.string.edit_note)
-                } else {
-                    stringResource(Res.string.create_note)
-                },
+                text =
+                    if (isEditMode) {
+                        stringResource(Res.string.edit_note)
+                    } else {
+                        stringResource(Res.string.create_note)
+                    },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -59,9 +60,7 @@ fun NoteEditorTopBar(
         actions = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(
-                    ObscuraDimens.Padding.s
-                ),
+                horizontalArrangement = Arrangement.spacedBy(ObscuraDimens.Padding.s),
             ) {
                 if (isSaving) {
                     CircularProgressIndicator(
@@ -70,27 +69,24 @@ fun NoteEditorTopBar(
                         color = MaterialTheme.colorScheme.primary,
                     )
                 } else {
-                    IconButton(
-                        onClick = onSaveClick,
-                        enabled = isSaveEnabled,
-                    ) {
+                    IconButton(onClick = onSaveClick, enabled = isSaveEnabled) {
                         Icon(
                             imageVector = Icons.Default.Check,
-                            contentDescription =
-                                stringResource(Res.string.save),
-                            tint = if (isSaveEnabled) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                                    .copy(alpha = 0.38f)
-                            },
+                            contentDescription = stringResource(Res.string.save),
+                            tint =
+                                if (isSaveEnabled) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme
+                                        .onSurfaceVariant
+                                        .copy(alpha = 0.38f)
+                                },
                         )
                     }
                 }
             }
         },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-        ),
+        colors =
+            TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
     )
 }

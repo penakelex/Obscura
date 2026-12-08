@@ -46,6 +46,7 @@ fun RegisterScreen(
                         actionLabel = event.action?.toDisplayLabel(),
                     )
                 }
+
                 is UiEvent.Navigate, UiEvent.NavigateBack -> {}
             }
         }
@@ -57,7 +58,7 @@ fun RegisterScreen(
                 title = stringResource(Res.string.register),
                 onBackClick = viewModel::onBackClick,
             )
-        }
+        },
     ) { padding ->
         RegisterScreenContent(
             state = uiState,
@@ -84,15 +85,17 @@ private fun RegisterScreenContent(
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(ObscuraDimens.Padding.l),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(ObscuraDimens.Padding.l),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {

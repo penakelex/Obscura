@@ -16,26 +16,25 @@ class ChangeEmailUseCase(
         currentPassword: String,
         newEmail: String,
     ) {
-        val errors = buildList {
-            if (currentPassword.isBlank()) {
-                add(ValidationError.CurrentPasswordBlank())
+        val errors =
+            buildList {
+                if (currentPassword.isBlank()) {
+                    add(ValidationError.CurrentPasswordBlank())
+                }
+
+                InputValidator.validateEmail(newEmail)?.let(::add)
             }
-            addAll(InputValidator.validateEmail(newEmail))
-        }
 
         if (errors.isNotEmpty()) {
             throw ValidationException(errors)
         }
 
-        val keyset = authRepository.getCurrentKeyset()
-            ?: throw IllegalStateException(
-                "No keyset available — user must be logged in"
-            )
+        val keyset =
+            authRepository.getCurrentKeyset()
+                ?: throw IllegalStateException("No keyset available — user must be logged in")
 
         val salt = Base64.decode(keyset.salt)
-        val derived = keyDeriver
-            .deriveKey(currentPassword, salt)
-            .toDerivedKeys()
+        val derived = keyDeriver.deriveKey(currentPassword, salt).toDerivedKeys()
         val currentAuthHash = Base64.encode(derived.authKey)
 
         authRepository.changeEmail(

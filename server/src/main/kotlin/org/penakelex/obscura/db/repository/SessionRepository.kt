@@ -5,7 +5,6 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.greaterEq
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.core.or
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
@@ -21,101 +20,123 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
-import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
-@OptIn(ExperimentalUuidApi::class)
 class SessionRepository(
-    private val sessionConfig: ServerConfig.Security.Session
+    private val sessionConfig: ServerConfig.Security.Session,
 ) {
     data class SessionCreationResult(
         val rawToken: String,
-        val expiresAt: Instant
+        val expiresAt: Instant,
     )
 
     suspend fun create(
         userId: Uuid,
-        deviceInfo: String?
-    ): SessionCreationResult = withContext(Dispatchers.IO) {
-        if (!deviceInfo.isNullOrBlank()) {
+        deviceInfo: String?,
+    ): SessionCreationResult =
+        withContext(Dispatchers.IO) {
+            val rawToken = generateSecureToken(sessionConfig.tokenLengthBytes)
+            val tokenHash = hashToken(rawToken)
+            val now = Clock.System.now()
+            val expiresAt = now + sessionConfig.expirationDays.days
+
             suspendTransaction {
-                Sessions.update({
-                    (Sessions.userId eq userId) and
-                            (Sessions.deviceInfo eq deviceInfo) and
-                            (Sessions.isActive eq true)
-                }) {
-                    it[isActive] = false
+                if (!deviceInfo.isNullOrBlank()) {
+                    revokeDeviceSessions(userId, deviceInfo)
+                }
+
+                Sessions.insert {
+                    it[this.userId] = userId
+                    it[this.tokenHash] = tokenHash
+                    it[this.deviceInfo] = deviceInfo
+                    it[createdAt] = now
+                    it[this.expiresAt] = expiresAt
+                    it[lastSeenAt] = now
+                    it[isActive] = true
                 }
             }
+
+            SessionCreationResult(rawToken, expiresAt)
         }
 
-        val rawToken = generateSecureToken(sessionConfig.tokenLengthBytes)
-        val tokenHash = hashToken(rawToken)
-        val now = Clock.System.now()
-        val expiresAt = now + sessionConfig.expirationDays.days
-
-        suspendTransaction {
-            Sessions.insert {
-                it[this.userId] = userId
-                it[this.tokenHash] = tokenHash
-                it[this.deviceInfo] = deviceInfo
-                it[createdAt] = now
-                it[this.expiresAt] = expiresAt
-                it[isActive] = true
-            }
+    private fun revokeDeviceSessions(
+        userId: Uuid,
+        deviceInfo: String,
+    ) {
+        Sessions.update({
+            (Sessions.userId eq userId) and
+                (Sessions.deviceInfo eq deviceInfo) and
+                (Sessions.isActive eq true)
+        }) {
+            it[isActive] = false
         }
-
-        SessionCreationResult(rawToken, expiresAt)
     }
 
     suspend fun findActiveByRawToken(rawToken: String): Session =
         withContext(Dispatchers.IO) {
             val tokenHash = hashToken(rawToken)
+            val now = Clock.System.now()
 
-            val session = suspendTransaction {
-                Sessions.selectAll()
-                    .where {
-                        (Sessions.tokenHash eq tokenHash) and
-                                (Sessions.isActive eq true) and
-                                (Sessions.expiresAt greaterEq Clock.System.now())
-                    }
-                    .singleOrNull()?.toSession()
-            }
+            val session =
+                suspendTransaction {
+                    Sessions
+                        .selectAll()
+                        .where {
+                            (Sessions.tokenHash eq tokenHash) and (Sessions.isActive eq true)
+                        }.singleOrNull()
+                        ?.toSession()
+                }
 
             if (session == null) {
                 throw AuthException.SessionNotFound()
             }
+
+            if (session.expiresAt < now) {
+                throw AuthException.SessionExpired()
+            }
+
+            val lastActivity = session.lastSeenAt ?: session.createdAt
+
+            if (lastActivity + sessionConfig.inactivityDays.days < now) {
+                revoke(session.id)
+                throw AuthException.SessionExpired()
+            }
+
+            if (lastActivity + sessionConfig.touchIntervalMinutes.minutes < now) {
+                touch(session.id, now)
+            }
+
             session
         }
 
     suspend fun findAllActiveByUserId(userId: Uuid): List<Session> =
         withContext(Dispatchers.IO) {
             suspendTransaction {
-                Sessions.selectAll()
-                    .where {
-                        (Sessions.userId eq userId) and
-                                (Sessions.isActive eq true)
-                    }
+                Sessions
+                    .selectAll()
+                    .where { (Sessions.userId eq userId) and (Sessions.isActive eq true) }
                     .map { it.toSession() }
             }
         }
 
     suspend fun findActiveByIdAndUser(
         sessionId: Uuid,
-        userId: Uuid
-    ): Session? = withContext(Dispatchers.IO) {
-        suspendTransaction {
-            Sessions.selectAll()
-                .where {
-                    (Sessions.id eq sessionId) and
+        userId: Uuid,
+    ): Session? =
+        withContext(Dispatchers.IO) {
+            suspendTransaction {
+                Sessions
+                    .selectAll()
+                    .where {
+                        (Sessions.id eq sessionId) and
                             (Sessions.userId eq userId) and
                             (Sessions.isActive eq true)
-                }
-                .singleOrNull()
-                ?.toSession()
+                    }.singleOrNull()
+                    ?.toSession()
+            }
         }
-    }
 
     suspend fun revoke(sessionId: Uuid) =
         withContext(Dispatchers.IO) {
@@ -130,8 +151,7 @@ class SessionRepository(
         withContext(Dispatchers.IO) {
             suspendTransaction {
                 Sessions.update({
-                    (Sessions.userId eq userId) and
-                            (Sessions.isActive eq true)
+                    (Sessions.userId eq userId) and (Sessions.isActive eq true)
                 }) {
                     it[isActive] = false
                 }
@@ -149,30 +169,46 @@ class SessionRepository(
         withContext(Dispatchers.IO) {
             suspendTransaction {
                 val now = Clock.System.now()
+                val inactivityCutoff = now - sessionConfig.inactivityDays.days
                 Sessions.deleteWhere {
                     (Sessions.expiresAt less now) or
-                            (Sessions.isActive eq false)
+                        (Sessions.isActive eq false) or
+                        (Sessions.lastSeenAt less inactivityCutoff)
                 }
             }
         }
 
-    private fun ResultRow.toSession(): Session = Session(
-        id = this[Sessions.id],
-        userId = this[Sessions.userId],
-        deviceInfo = this[Sessions.deviceInfo],
-        createdAt = this[Sessions.createdAt],
-        expiresAt = this[Sessions.expiresAt],
-        isActive = this[Sessions.isActive]
-    )
+    private suspend fun touch(
+        sessionId: Uuid,
+        now: Instant,
+    ) = withContext(Dispatchers.IO) {
+        suspendTransaction {
+            Sessions.update({ Sessions.id eq sessionId }) {
+                it[lastSeenAt] = now
+            }
+        }
+    }
+
+    private fun ResultRow.toSession(): Session =
+        Session(
+            id = this[Sessions.id],
+            userId = this[Sessions.userId],
+            deviceInfo = this[Sessions.deviceInfo],
+            createdAt = this[Sessions.createdAt],
+            expiresAt = this[Sessions.expiresAt],
+            lastSeenAt = this[Sessions.lastSeenAt],
+            isActive = this[Sessions.isActive],
+        )
 
     private fun generateSecureToken(lengthBytes: Int): String {
         val bytes = ByteArray(lengthBytes)
-        SecureRandom.getInstanceStrong().nextBytes(bytes)
+        SecureRandom().nextBytes(bytes)
         return bytes.joinToString("") { "%02x".format(it) }
     }
 
     private fun hashToken(rawToken: String): String =
-        MessageDigest.getInstance(sessionConfig.hashAlgorithm)
+        MessageDigest
+            .getInstance(sessionConfig.hashAlgorithm)
             .digest(rawToken.toByteArray())
             .joinToString("") { "%02x".format(it) }
 }

@@ -3,8 +3,8 @@ package org.penakelex.obscura.data.remote.config
 object NetworkConfig {
     object Rest {
         val HOST: String = PlatformConfig.apiHost
-        const val PORT: Int = 8080
-        val BASE_URL: String = "http://$HOST:$PORT"
+        val PORT: Int = PlatformConfig.restPort
+        val BASE_URL: String = "${if (PlatformConfig.useTls) "https" else "http"}://$HOST:$PORT"
         const val TIMEOUT_MILLIS: Long = 15_000L
 
         object Paths {
@@ -27,8 +27,8 @@ object NetworkConfig {
 
     object Grpc {
         val HOST: String = PlatformConfig.apiHost
-        const val PORT: Int = 50051
-        const val USE_TLS: Boolean = false
+        val PORT: Int = PlatformConfig.grpcPort
+        val USE_TLS: Boolean = PlatformConfig.useTls
         const val MAX_INBOUND_MESSAGE_SIZE: Int = 4 * 1024 * 1024
     }
 }

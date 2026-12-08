@@ -12,14 +12,28 @@ dependencies {
     api(libs.kotlinx.coroutines.core)
 }
 
+tasks.withType<Test>().configureEach {
+    failOnNoDiscoveredTests.set(false)
+}
+
+tasks.matching { it.name.contains("ktlint", ignoreCase = true) }.configureEach {
+    enabled = false
+}
+
 protobuf {
     protoc {
-        artifact = libs.protoc.compiler.get().toString()
+        artifact =
+            libs.protoc.compiler
+                .get()
+                .toString()
     }
 
     plugins {
         create("grpc") {
-            artifact = libs.protoc.gen.grpc.java.get().toString()
+            artifact =
+                libs.protoc.gen.grpc.java
+                    .get()
+                    .toString()
         }
         create("grpckt") {
             artifact = "${libs.protoc.gen.grpc.kotlin.get()}:jdk8@jar"

@@ -33,19 +33,15 @@ fun ChangePasswordDialog(
         newPassword: String,
         onFieldErrors: (
             currentPasswordError: UiError?,
-            newPasswordError: UiError?
-        ) -> Unit
+            newPasswordError: UiError?,
+        ) -> Unit,
     ) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val currentPassword = remember { mutableStateOf("") }
     val newPassword = remember { mutableStateOf("") }
-    val currentPasswordError = remember {
-        mutableStateOf<UiError?>(null)
-    }
-    val newPasswordError = remember {
-        mutableStateOf<UiError?>(null)
-    }
+    val currentPasswordError = remember { mutableStateOf<UiError?>(null) }
+    val newPasswordError = remember { mutableStateOf<UiError?>(null) }
 
     LaunchedEffect(currentPassword.value) {
         currentPasswordError.value = null
@@ -54,14 +50,19 @@ fun ChangePasswordDialog(
         newPasswordError.value = null
     }
 
-    val isConfirmEnabled = currentPassword.value.isNotBlank() &&
+    val isConfirmEnabled =
+        currentPassword.value.isNotBlank() &&
             newPassword.value.isNotBlank() &&
             !isOperationInProgress &&
             currentPasswordError.value == null &&
             newPasswordError.value == null
 
     AlertDialog(
-        onDismissRequest = { if (!isOperationInProgress) onDismiss() },
+        onDismissRequest = {
+            if (!isOperationInProgress) {
+                onDismiss()
+            }
+        },
         title = {
             Text(
                 text = stringResource(Res.string.change_password_title),
@@ -71,16 +72,13 @@ fun ChangePasswordDialog(
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(
-                    ObscuraDimens.Padding.m,
-                ),
+                verticalArrangement = Arrangement.spacedBy(ObscuraDimens.Padding.m),
             ) {
                 ObscuraTextField(
                     value = currentPassword.value,
                     onValueChange = { currentPassword.value = it },
                     label = stringResource(Res.string.current_password),
-                    errorMessage = currentPasswordError.value
-                        ?.toDisplayString(),
+                    errorMessage = currentPasswordError.value?.toDisplayString(),
                     enabled = !isOperationInProgress,
                     isPassword = true,
                     singleLine = true,
@@ -91,8 +89,7 @@ fun ChangePasswordDialog(
                     value = newPassword.value,
                     onValueChange = { newPassword.value = it },
                     label = stringResource(Res.string.new_password),
-                    errorMessage = newPasswordError.value
-                        ?.toDisplayString(),
+                    errorMessage = newPasswordError.value?.toDisplayString(),
                     enabled = !isOperationInProgress,
                     isPassword = true,
                     singleLine = true,
@@ -104,10 +101,7 @@ fun ChangePasswordDialog(
             ObscuraButton(
                 text = stringResource(Res.string.confirm),
                 onClick = {
-                    onConfirm(
-                        currentPassword.value,
-                        newPassword.value,
-                    ) { currentErr, newErr ->
+                    onConfirm(currentPassword.value, newPassword.value) { currentErr, newErr ->
                         currentPasswordError.value = currentErr
                         newPasswordError.value = newErr
                     }

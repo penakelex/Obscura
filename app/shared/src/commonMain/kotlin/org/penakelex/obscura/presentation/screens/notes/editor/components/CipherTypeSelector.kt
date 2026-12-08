@@ -23,12 +23,11 @@ fun CipherTypeSelector(
     enabled: Boolean = true,
 ) {
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = ObscuraDimens.Padding.m),
-        horizontalArrangement = Arrangement.spacedBy(
-            ObscuraDimens.Padding.s
-        ),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = ObscuraDimens.Padding.m),
+        horizontalArrangement = Arrangement.spacedBy(ObscuraDimens.Padding.s),
     ) {
         CipherType.entries.forEach { cipher ->
             FilterChip(
@@ -36,12 +35,13 @@ fun CipherTypeSelector(
                 onClick = { onCipherSelected(cipher) },
                 label = {
                     Text(
-                        text = when (cipher) {
-                            CipherType.AES_GCM ->
-                                stringResource(Res.string.cipher_aes_gcm)
-                            CipherType.XCHACHA20_POLY1305 ->
-                                stringResource(Res.string.cipher_xchacha20)
-                        }
+                        text =
+                            when (cipher) {
+                                CipherType.AES_GCM -> stringResource(Res.string.cipher_aes_gcm)
+
+                                CipherType.XCHACHA20_POLY1305 ->
+                                    stringResource(Res.string.cipher_xchacha20)
+                            },
                     )
                 },
                 enabled = enabled,

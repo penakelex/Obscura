@@ -1,6 +1,7 @@
 package org.penakelex.obscura.data.remote.grpc
 
 import co.touchlab.kermit.Logger
+import io.grpc.ManagedChannel
 import io.grpc.Status
 import io.grpc.StatusRuntimeException
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +24,7 @@ import org.penakelex.obscura.proto.SecureNotesSyncGrpcKt
 import org.penakelex.obscura.proto.ServerSyncPayload
 import org.penakelex.obscura.proto.SyncStatus
 import java.util.concurrent.TimeUnit
+import kotlin.time.Instant
 
 class SyncApiClient(
     private val channelFactory: GrpcChannelFactory,
@@ -30,44 +32,50 @@ class SyncApiClient(
     private val logger = Logger.withTag(LOG_TAG)
     private val channelMutex = Mutex()
 
-    @Volatile
-    private var channel = channelFactory.create()
+    private class ChannelHolder(
+        val channel: ManagedChannel,
+        val stub: SecureNotesSyncGrpcKt.SecureNotesSyncCoroutineStub,
+    )
 
     @Volatile
-    private var stub =
-        SecureNotesSyncGrpcKt.SecureNotesSyncCoroutineStub(channel)
+    private var holder = createHolder()
+
+    private fun createHolder(): ChannelHolder {
+        val channel = channelFactory.create()
+        return ChannelHolder(
+            channel = channel,
+            stub = SecureNotesSyncGrpcKt.SecureNotesSyncCoroutineStub(channel),
+        )
+    }
 
     fun sync(requests: Flow<SyncRequest>): Flow<SyncResult> =
-        stub.syncNotes(requests.map { it.toProto() })
+        holder.stub
+            .syncNotes(requests.map { it.toProto() })
             .map { it.toDomain() }
-            .onStart {
-                logger.d { "gRPC sync stream opened" }
-            }
+            .onStart { logger.d { "gRPC sync stream opened" } }
             .onCompletion { cause ->
                 if (cause == null) {
                     logger.d { "gRPC sync stream closed normally" }
                 } else {
-                    logger.w(cause) {
-                        "gRPC sync stream closed with error"
-                    }
+                    logger.w(cause) { "gRPC sync stream closed with error" }
                 }
-            }
-            .catch { e ->
-                if (e is StatusRuntimeException &&
-                    e.status.code == Status.Code.UNAVAILABLE
-                ) {
+            }.catch { e ->
+                if (e is StatusRuntimeException && e.status.code == Status.Code.UNAVAILABLE) {
                     resetChannel()
                 }
+
                 throw mapGrpcException(e)
             }
 
     suspend fun resetChannel() {
         channelMutex.withLock {
             logger.i { "Resetting gRPC channel" }
+
             withContext(Dispatchers.IO) {
                 try {
-                    val oldChannel = channel
+                    val oldChannel = holder.channel
                     oldChannel.shutdown()
+
                     if (!oldChannel.awaitTermination(
                             CHANNEL_SHUTDOWN_TIMEOUT_SECONDS,
                             TimeUnit.SECONDS,
@@ -78,15 +86,17 @@ class SyncApiClient(
                 } catch (e: Exception) {
                     logger.w(e) { "Error shutting down old channel" }
                 }
-                channel = channelFactory.create()
-                stub = SecureNotesSyncGrpcKt
-                    .SecureNotesSyncCoroutineStub(channel)
+
+                holder = createHolder()
             }
+
             logger.i { "gRPC channel recreated" }
         }
     }
 
     fun shutdown() {
+        val channel = holder.channel
+
         if (!channel.isShutdown) {
             channel.shutdown()
             logger.i { "gRPC channel shut down" }
@@ -96,44 +106,38 @@ class SyncApiClient(
     override fun close() = shutdown()
 
     private fun SyncRequest.toProto(): ClientSyncPayload =
-        ClientSyncPayload.newBuilder()
+        ClientSyncPayload
+            .newBuilder()
             .addAllClientChanges(localChanges.toProtoList())
-            .setLastSyncTimestamp(lastSyncTimestamp)
+            .setLastSyncTimestamp(lastSyncTimestamp.toEpochMilliseconds())
             .build()
 
-    private fun ServerSyncPayload.toDomain(): SyncResult = SyncResult(
-        serverChanges = serverChangesList.toDomainList(),
-        newSyncTimestamp = newSyncTimestamp,
-        status = status.toDomain(),
-    )
+    private fun ServerSyncPayload.toDomain(): SyncResult =
+        SyncResult(
+            serverChanges = serverChangesList.toDomainList(),
+            newSyncTimestamp = Instant.fromEpochMilliseconds(newSyncTimestamp),
+            status = status.toDomain(),
+        )
 
     private fun SyncStatus.toDomain(): SyncResultStatus =
         when (this) {
             SyncStatus.SUCCESS -> SyncResultStatus.SUCCESS
             SyncStatus.PARTIAL -> SyncResultStatus.PARTIAL
-            SyncStatus.CONFLICT_RESOLVED ->
-                SyncResultStatus.CONFLICT_RESOLVED
-
+            SyncStatus.CONFLICT_RESOLVED -> SyncResultStatus.CONFLICT_RESOLVED
             SyncStatus.AUTH_ERROR -> SyncResultStatus.AUTH_ERROR
             SyncStatus.UNRECOGNIZED -> SyncResultStatus.PARTIAL
         }
 
     private fun mapGrpcException(e: Throwable): SyncException =
         when (e) {
-            is StatusRuntimeException -> when (e.status.code) {
-                Status.Code.UNAUTHENTICATED ->
-                    SyncException.Unauthenticated(e)
-
-                Status.Code.UNAVAILABLE ->
-                    SyncException.ServerUnavailable(e)
-
-                Status.Code.DEADLINE_EXCEEDED ->
-                    SyncException.Timeout(e)
-
-                Status.Code.INVALID_ARGUMENT ->
-                    SyncException.InvalidPayload(e)
-
-                else -> SyncException.Unknown(e)
+            is StatusRuntimeException -> {
+                when (e.status.code) {
+                    Status.Code.UNAUTHENTICATED -> SyncException.Unauthenticated(e)
+                    Status.Code.UNAVAILABLE -> SyncException.ServerUnavailable(e)
+                    Status.Code.DEADLINE_EXCEEDED -> SyncException.Timeout(e)
+                    Status.Code.INVALID_ARGUMENT -> SyncException.InvalidPayload(e)
+                    else -> SyncException.Unknown(e)
+                }
             }
 
             else -> SyncException.Unknown(e)

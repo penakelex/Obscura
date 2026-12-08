@@ -28,7 +28,6 @@ import org.penakelex.obscura.domain.model.auth.SessionState
 import org.penakelex.obscura.domain.model.auth.UserProfile
 import org.penakelex.obscura.domain.repository.AuthRepository
 import kotlin.time.Clock
-import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 class AuthRepositoryImpl(
@@ -37,56 +36,47 @@ class AuthRepositoryImpl(
     private val cryptoProvider: CryptoProvider,
 ) : AuthRepository {
     private val logger = Logger.withTag(LOG_TAG)
-    private val scope =
-        CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    private val _sessionState =
-        MutableStateFlow<SessionState>(SessionState.Loading)
-    override val sessionState: StateFlow<SessionState> =
-        _sessionState.asStateFlow()
+    private val _sessionState = MutableStateFlow<SessionState>(SessionState.Loading)
+    override val sessionState: StateFlow<SessionState> = _sessionState.asStateFlow()
 
     init {
-        tokenStorage.sessionFlow.onEach { sessionData ->
-            _sessionState.value = when {
-                sessionData == null -> SessionState.Unauthenticated
-                sessionData.isExpired(
-                    Clock.System.now().toEpochMilliseconds()
-                ) -> {
-                    logger.w {
-                        "Session expired for user: ${sessionData.userId}"
-                    }
-                    safeClearToken()
-                    SessionState.Unauthenticated
-                }
+        tokenStorage.sessionFlow
+            .onEach { sessionData ->
+                _sessionState.value =
+                    when {
+                        sessionData == null -> SessionState.Unauthenticated
 
-                else -> SessionState.Authenticated(
-                    userId = sessionData.userId,
-                    expiresAt = sessionData.expiresAt
-                )
-            }
-        }.launchIn(scope)
+                        sessionData.isExpired(Clock.System.now()) -> {
+                            logger.w { "Session expired for user: ${sessionData.userId}" }
+                            safeClearToken()
+                            SessionState.Unauthenticated
+                        }
+
+                        else -> SessionState.Authenticated(
+                            userId = sessionData.userId,
+                            expiresAt = sessionData.expiresAt,
+                        )
+                    }
+            }.launchIn(scope)
     }
 
-    override fun isLoggedIn(): Boolean =
-        _sessionState.value is SessionState.Authenticated
+    override fun isLoggedIn(): Boolean = _sessionState.value is SessionState.Authenticated
 
-    override suspend fun getChallenge(email: String): String {
-        return try {
+    override suspend fun getChallenge(email: String): String =
+        try {
             authApiClient.challenge(ChallengeRequest(email)).salt
         } catch (e: ApiException) {
             throw mapApiException(e)
         }
-    }
 
     override suspend fun getCurrentKeyset(): KeysetData? {
         val session = tokenStorage.sessionFlow.value
         val encryptedKeyset = session?.encryptedKeyset
         val salt = session?.salt
         return if (encryptedKeyset != null && salt != null) {
-            KeysetData(
-                salt = salt,
-                encryptedKeyset = encryptedKeyset,
-            )
+            KeysetData(salt = salt, encryptedKeyset = encryptedKeyset)
         } else {
             null
         }
@@ -98,14 +88,15 @@ class AuthRepositoryImpl(
         deviceInfo: String?,
         keyset: KeysetData,
     ) {
-        val response = authApiClient.register(
-            AuthRequest(
-                email = email,
-                authHash = authHash,
-                deviceInfo = deviceInfo,
-                keyset = keyset,
+        val response =
+            authApiClient.register(
+                AuthRequest(
+                    email = email,
+                    authHash = authHash,
+                    deviceInfo = deviceInfo,
+                    keyset = keyset,
+                ),
             )
-        )
         tokenStorage.save(response.toSessionData())
         logger.i { "User registered: $email" }
     }
@@ -114,35 +105,31 @@ class AuthRepositoryImpl(
         email: String,
         authHash: String,
         deviceInfo: String?,
-    ): KeysetData {
-        return try {
-            val response = authApiClient.login(
-                AuthRequest(
-                    email = email,
-                    authHash = authHash,
-                    deviceInfo = deviceInfo,
+    ): KeysetData =
+        try {
+            val response =
+                authApiClient.login(
+                    AuthRequest(email = email, authHash = authHash, deviceInfo = deviceInfo),
                 )
-            )
             tokenStorage.save(response.toSessionData())
             logger.i { "User logged in: $email" }
             response.keyset ?: throw AuthException.KeysetNotFound()
         } catch (e: ApiException) {
             throw mapApiException(e)
         }
-    }
 
     override suspend fun logout() {
         val token = currentTokenOrNull()
+
         if (token != null) {
             try {
                 authApiClient.logout(token)
                 logger.i { "Logged out from server" }
             } catch (e: ApiException) {
-                logger.w(e) {
-                    "Server logout failed, clearing token locally"
-                }
+                logger.w(e) { "Server logout failed, clearing token locally" }
             }
         }
+
         safeClearToken()
     }
 
@@ -151,14 +138,13 @@ class AuthRepositoryImpl(
         return try {
             val response = authApiClient.logoutAll(token)
             safeClearToken()
-            logger.i {
-                "Logged out from all devices: ${response.revokedCount}"
-            }
+            logger.i { "Logged out from all devices: ${response.revokedCount}" }
             response.revokedCount
         } catch (e: ApiException) {
             if (e is ApiException.Unauthorized) {
                 safeClearToken()
             }
+
             throw mapApiException(e)
         }
     }
@@ -179,14 +165,16 @@ class AuthRepositoryImpl(
         newKeyset: KeysetData,
     ) {
         val token = requireToken()
+
         try {
             authApiClient.changePassword(
                 token = token,
-                request = ChangePasswordRequest(
-                    currentAuthHash = currentAuthHash,
-                    newAuthHash = newAuthHash,
-                    newKeyset = newKeyset,
-                )
+                request =
+                    ChangePasswordRequest(
+                        currentAuthHash = currentAuthHash,
+                        newAuthHash = newAuthHash,
+                        newKeyset = newKeyset,
+                    ),
             )
             safeClearToken()
             logger.i { "Password changed, all sessions revoked" }
@@ -201,13 +189,15 @@ class AuthRepositoryImpl(
         newEmail: String,
     ) {
         val token = requireToken()
+
         try {
             authApiClient.changeEmail(
                 token = token,
-                request = ChangeEmailRequest(
-                    currentAuthHash = currentAuthHash,
-                    newEmail = newEmail,
-                )
+                request =
+                    ChangeEmailRequest(
+                        currentAuthHash = currentAuthHash,
+                        newEmail = newEmail,
+                    ),
             )
             logger.i { "Email changed to: $newEmail" }
         } catch (e: ApiException) {
@@ -218,12 +208,11 @@ class AuthRepositoryImpl(
 
     override suspend fun deleteAccount(currentAuthHash: String) {
         val token = requireToken()
+
         try {
             authApiClient.deleteAccount(
                 token = token,
-                request = DeleteAccountRequest(
-                    currentAuthHash = currentAuthHash,
-                )
+                request = DeleteAccountRequest(currentAuthHash = currentAuthHash),
             )
             safeClearToken()
             logger.i { "Account deleted" }
@@ -243,18 +232,18 @@ class AuthRepositoryImpl(
         }
     }
 
-    @OptIn(ExperimentalUuidApi::class)
     override suspend fun revokeSession(sessionId: String) {
         val token = requireToken()
-
         val currentSessionId = findCurrentSessionId(token)
+
         if (currentSessionId != null && currentSessionId == sessionId) {
             throw IllegalArgumentException(
-                "Cannot revoke current session via revokeSession(). Use logout() instead."
+                "Cannot revoke current session via revokeSession(). Use logout() instead.",
             )
         }
 
         val uuid = Uuid.parse(sessionId)
+
         try {
             authApiClient.revokeSession(token, uuid)
             logger.i { "Session revoked: $sessionId" }
@@ -264,17 +253,14 @@ class AuthRepositoryImpl(
         }
     }
 
-    private fun currentTokenOrNull(): String? =
-        tokenStorage.sessionFlow.value?.token
+    private fun currentTokenOrNull(): String? = tokenStorage.sessionFlow.value?.token
 
     private fun requireToken(): String {
         val session = tokenStorage.sessionFlow.value
         return when {
             session == null -> throw AuthException.SessionNotFound()
-            session.isExpired(
-                Clock.System.now().toEpochMilliseconds()
-            ) -> throw AuthException.SessionExpired()
-
+            session.isExpired(Clock.System.now()) ->
+                throw AuthException.SessionExpired()
             else -> session.token
         }
     }
@@ -297,7 +283,9 @@ class AuthRepositoryImpl(
 
     private suspend fun findCurrentSessionId(token: String): String? =
         try {
-            authApiClient.listSessions(token).sessions
+            authApiClient
+                .listSessions(token)
+                .sessions
                 .firstOrNull { it.isCurrent }
                 ?.id
         } catch (e: Exception) {
@@ -307,39 +295,52 @@ class AuthRepositoryImpl(
 
     private fun mapApiException(e: ApiException): AuthException =
         when (e) {
-            is ApiException.Unauthorized -> AuthException.SessionNotFound()
+            is ApiException.Unauthorized -> {
+                AuthException.SessionNotFound()
+            }
+
             is ApiException.BadRequest -> {
                 val code = e.errorResponse.code
+
                 when {
-                    code?.contains("INVALID_CREDENTIALS") == true ->
+                    code?.contains("INVALID_CREDENTIALS") == true -> {
                         AuthException.InvalidCredentials()
+                    }
 
-                    code?.contains("EMAIL_ALREADY_REGISTERED") == true ->
+                    code?.contains("EMAIL_ALREADY_REGISTERED") == true -> {
                         AuthException.EmailAlreadyRegistered(
-                            e.errorResponse.details?.firstOrNull()?.field
-                                ?: "unknown"
+                            e.errorResponse.details
+                                ?.firstOrNull()
+                                ?.field
+                                ?: "unknown",
                         )
+                    }
 
-                    else -> AuthException.ServerError(
-                        400,
-                        e.message ?: "Bad request"
-                    )
+                    else -> {
+                        AuthException.ServerError(400, e.message ?: "Bad request")
+                    }
                 }
             }
 
-            is ApiException.Conflict ->
+            is ApiException.Conflict -> {
                 AuthException.EmailAlreadyRegistered("unknown")
+            }
 
-            is ApiException.Network ->
+            is ApiException.Network -> {
                 AuthException.NetworkError(e.cause ?: e)
+            }
 
-            is ApiException.Server -> AuthException.ServerError(
-                e.statusCode, e.message ?: "Server error"
-            )
+            is ApiException.Server -> {
+                AuthException.ServerError(e.statusCode, e.message ?: "Server error")
+            }
 
-            is ApiException.NotFound -> AuthException.SessionNotFound()
-            is ApiException.Unknown ->
+            is ApiException.NotFound -> {
+                AuthException.SessionNotFound()
+            }
+
+            is ApiException.Unknown -> {
                 AuthException.NetworkError(e.cause ?: e)
+            }
         }
 
     private companion object {

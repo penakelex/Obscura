@@ -9,6 +9,10 @@
     <string name="date_in_minutes">через %1$d мин</string>
     <string name="date_in_hours">через %1$d ч</string>
     <string name="date_in_days">через %1$d дн</string>
+    <string name="date_time_only">%1$s</string>
+    <string name="date_day_month_time">%1$d %2$s, %3$s</string>
+    <string name="date_day_month">%1$d %2$s</string>
+    <string name="date_day_month_year">%1$d %2$s %3$d</string>
 
     <string name="month_short_1">янв</string>
     <string name="month_short_2">фев</string>
@@ -22,17 +26,4 @@
     <string name="month_short_10">окт</string>
     <string name="month_short_11">ноя</string>
     <string name="month_short_12">дек</string>
-
-    <string name="month_long_1">января</string>
-    <string name="month_long_2">февраля</string>
-    <string name="month_long_3">марта</string>
-    <string name="month_long_4">апреля</string>
-    <string name="month_long_5">мая</string>
-    <string name="month_long_6">июня</string>
-    <string name="month_long_7">июля</string>
-    <string name="month_long_8">августа</string>
-    <string name="month_long_9">сентября</string>
-    <string name="month_long_10">октября</string>
-    <string name="month_long_11">ноября</string>
-    <string name="month_long_12">декабря</string>
 </resources>

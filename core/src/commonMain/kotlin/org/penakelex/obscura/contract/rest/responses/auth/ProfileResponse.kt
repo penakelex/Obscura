@@ -5,5 +5,5 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class ProfileResponse(
     val userId: String,
-    val email: String
+    val email: String,
 )

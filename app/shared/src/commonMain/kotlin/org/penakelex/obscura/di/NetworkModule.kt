@@ -11,19 +11,20 @@ import org.penakelex.obscura.data.remote.http.NotesApiClient
 import org.penakelex.obscura.data.remote.http.createHttpClient
 import org.penakelex.obscura.data.storage.TokenStorage
 
-val networkModule: Module = module {
-    single { createHttpClient() }
-    single { AuthApiClient(client = get()) }
-    single {
-        NotesApiClient(
-            client = get(),
-            tokenStorage = get<TokenStorage>(),
-        )
-    }
+val networkModule: Module =
+    module {
+        single { createHttpClient() }
+        single { AuthApiClient(client = get()) }
+        single {
+            NotesApiClient(
+                client = get(),
+                tokenStorage = get<TokenStorage>(),
+            )
+        }
 
-    single { AuthMetadataInterceptor(tokenStorage = get()) }
-    single { GrpcChannelFactory(authInterceptor = get()) }
-    single {
-        SyncApiClient(channelFactory = get())
-    } onClose { it?.shutdown() }
-}
+        single { AuthMetadataInterceptor(tokenStorage = get()) }
+        single { GrpcChannelFactory(authInterceptor = get()) }
+        single {
+            SyncApiClient(channelFactory = get())
+        } onClose { it?.shutdown() }
+    }

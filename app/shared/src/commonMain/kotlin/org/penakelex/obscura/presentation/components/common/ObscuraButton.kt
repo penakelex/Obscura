@@ -21,7 +21,7 @@ enum class ButtonVariant {
     PRIMARY,
     SECONDARY,
     TEXT,
-    DESTRUCTIVE
+    DESTRUCTIVE,
 }
 
 @Composable
@@ -35,49 +35,56 @@ fun ObscuraButton(
     leadingIcon: ImageVector? = null,
     trailingIcon: ImageVector? = null,
 ) {
-    val buttonModifier = modifier
-        .height(ObscuraDimens.Size.buttonHeight)
+    val buttonModifier = modifier.height(ObscuraDimens.Size.buttonHeight)
 
     when (variant) {
-        ButtonVariant.PRIMARY -> PrimaryButton(
-            text = text,
-            onClick = onClick,
-            modifier = buttonModifier,
-            enabled = enabled && !loading,
-            loading = loading,
-            leadingIcon = leadingIcon,
-            trailingIcon = trailingIcon,
-        )
+        ButtonVariant.PRIMARY -> {
+            PrimaryButton(
+                text = text,
+                onClick = onClick,
+                modifier = buttonModifier,
+                enabled = enabled && !loading,
+                loading = loading,
+                leadingIcon = leadingIcon,
+                trailingIcon = trailingIcon,
+            )
+        }
 
-        ButtonVariant.SECONDARY -> SecondaryButton(
-            text = text,
-            onClick = onClick,
-            modifier = buttonModifier,
-            enabled = enabled && !loading,
-            loading = loading,
-            leadingIcon = leadingIcon,
-            trailingIcon = trailingIcon,
-        )
+        ButtonVariant.SECONDARY -> {
+            SecondaryButton(
+                text = text,
+                onClick = onClick,
+                modifier = buttonModifier,
+                enabled = enabled && !loading,
+                loading = loading,
+                leadingIcon = leadingIcon,
+                trailingIcon = trailingIcon,
+            )
+        }
 
-        ButtonVariant.TEXT -> TextButtonVariant(
-            text = text,
-            onClick = onClick,
-            modifier = buttonModifier,
-            enabled = enabled && !loading,
-            loading = loading,
-            leadingIcon = leadingIcon,
-            trailingIcon = trailingIcon,
-        )
+        ButtonVariant.TEXT -> {
+            TextButtonVariant(
+                text = text,
+                onClick = onClick,
+                modifier = buttonModifier,
+                enabled = enabled && !loading,
+                loading = loading,
+                leadingIcon = leadingIcon,
+                trailingIcon = trailingIcon,
+            )
+        }
 
-        ButtonVariant.DESTRUCTIVE -> DestructiveButton(
-            text = text,
-            onClick = onClick,
-            modifier = buttonModifier,
-            enabled = enabled && !loading,
-            loading = loading,
-            leadingIcon = leadingIcon,
-            trailingIcon = trailingIcon,
-        )
+        ButtonVariant.DESTRUCTIVE -> {
+            DestructiveButton(
+                text = text,
+                onClick = onClick,
+                modifier = buttonModifier,
+                enabled = enabled && !loading,
+                loading = loading,
+                leadingIcon = leadingIcon,
+                trailingIcon = trailingIcon,
+            )
+        }
     }
 }
 
@@ -173,10 +180,11 @@ private fun DestructiveButton(
         modifier = modifier,
         enabled = enabled,
         shape = MaterialTheme.shapes.medium,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.error,
-            contentColor = MaterialTheme.colorScheme.onError,
-        ),
+        colors =
+            ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.error,
+                contentColor = MaterialTheme.colorScheme.onError,
+            ),
         contentPadding = PaddingValues(horizontal = ObscuraDimens.Padding.l),
     ) {
         ButtonContent(
@@ -197,9 +205,10 @@ private fun ButtonContent(
 ) {
     if (loading) {
         CircularProgressIndicator(
-            modifier = Modifier
-                .height(ObscuraDimens.Size.iconSmall)
-                .width(ObscuraDimens.Size.iconSmall),
+            modifier =
+                Modifier
+                    .height(ObscuraDimens.Size.iconSmall)
+                    .width(ObscuraDimens.Size.iconSmall),
             strokeWidth = ObscuraDimens.Padding.xs / 2,
             color = MaterialTheme.colorScheme.onPrimary,
         )
@@ -208,9 +217,10 @@ private fun ButtonContent(
             Icon(
                 imageVector = leadingIcon,
                 contentDescription = null,
-                modifier = Modifier
-                    .height(ObscuraDimens.Size.iconMedium)
-                    .width(ObscuraDimens.Size.iconMedium),
+                modifier =
+                    Modifier
+                        .height(ObscuraDimens.Size.iconMedium)
+                        .width(ObscuraDimens.Size.iconMedium),
             )
             Spacer(Modifier.width(ObscuraDimens.Padding.s))
         }
@@ -225,9 +235,10 @@ private fun ButtonContent(
             Icon(
                 imageVector = trailingIcon,
                 contentDescription = null,
-                modifier = Modifier
-                    .height(ObscuraDimens.Size.iconMedium)
-                    .width(ObscuraDimens.Size.iconMedium),
+                modifier =
+                    Modifier
+                        .height(ObscuraDimens.Size.iconMedium)
+                        .width(ObscuraDimens.Size.iconMedium),
             )
         }
     }

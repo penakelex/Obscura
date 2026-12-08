@@ -20,7 +20,7 @@ sealed interface NavRoute {
 
         @Serializable
         data class NoteEditor(
-            val noteId: String? = null
+            val noteId: String? = null,
         ) : Main
 
         @Serializable

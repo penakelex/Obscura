@@ -2,7 +2,6 @@ package org.penakelex.obscura.presentation.navigation
 
 import androidx.navigation.NavOptionsBuilder
 
-
 sealed interface NavigationEvent {
     data class Navigate(
         val route: NavRoute,
@@ -10,5 +9,4 @@ sealed interface NavigationEvent {
     ) : NavigationEvent
 
     data object NavigateBack : NavigationEvent
-    data object NavigateUp : NavigationEvent
 }

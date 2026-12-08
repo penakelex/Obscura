@@ -10,16 +10,14 @@ import org.penakelex.obscura.data.storage.exception.GuestKeyStorageException
 import java.io.File
 import java.io.FileNotFoundException
 
-actual class GuestKeyStorage(private val context: Context) {
-    private val logger =
-        Logger.withTag(StorageConfig.Log.GUEST_KEY_TAG)
+actual class GuestKeyStorage(
+    private val context: Context,
+) {
+    private val logger = Logger.withTag(StorageConfig.Log.GUEST_KEY_TAG)
     private val mutex = Mutex()
 
     private val appDir by lazy {
-        File(
-            context.filesDir,
-            StorageConfig.Android.APP_DIR_NAME,
-        ).apply {
+        File(context.filesDir, StorageConfig.Android.APP_DIR_NAME).apply {
             if (!exists()) mkdirs()
         }
     }
@@ -36,7 +34,14 @@ actual class GuestKeyStorage(private val context: Context) {
         mutex.withLock {
             withContext(Dispatchers.IO) {
                 try {
-                    masterKeyFile.writeBytes(masterKey)
+                    val toStore =
+                        try {
+                            KeystoreWrapper.wrap(masterKey)
+                        } catch (e: Exception) {
+                            logger.w(e) { "Keystore wrap failed, storing unwrapped" }
+                            masterKey
+                        }
+                    masterKeyFile.writeBytes(toStore)
                     logger.d { "Guest master key saved to file" }
                 } catch (e: Exception) {
                     logger.e(e) { "Failed to save guest master key" }
@@ -49,9 +54,18 @@ actual class GuestKeyStorage(private val context: Context) {
         mutex.withLock {
             withContext(Dispatchers.IO) {
                 try {
-                    if (!masterKeyFile.exists()) null
-                    else masterKeyFile.readBytes().also {
-                        logger.d { "Guest master key loaded" }
+                    if (!masterKeyFile.exists()) {
+                        null
+                    } else {
+                        val stored = masterKeyFile.readBytes()
+
+                        if (KeystoreWrapper.isWrapped(stored)) {
+                            KeystoreWrapper.unwrap(stored)
+                        } else {
+                            stored
+                        }.also {
+                            logger.d { "Guest master key loaded" }
+                        }
                     }
                 } catch (_: FileNotFoundException) {
                     null
@@ -66,10 +80,7 @@ actual class GuestKeyStorage(private val context: Context) {
         mutex.withLock {
             withContext(Dispatchers.IO) {
                 try {
-                    keysetFile.writeText(
-                        encryptedKeysetJson,
-                        Charsets.UTF_8
-                    )
+                    keysetFile.writeText(encryptedKeysetJson, Charsets.UTF_8)
                     logger.d { "Guest keyset saved" }
                 } catch (e: Exception) {
                     logger.e(e) { "Failed to save guest keyset" }
@@ -78,31 +89,43 @@ actual class GuestKeyStorage(private val context: Context) {
             }
         }
 
-    actual suspend fun loadGuestKeyset(): String? = mutex.withLock {
-        withContext(Dispatchers.IO) {
-            try {
-                if (!keysetFile.exists()) null
-                else keysetFile.readText(Charsets.UTF_8)
-                    .also { logger.d { "Guest keyset loaded" } }
-            } catch (_: FileNotFoundException) {
-                null
-            } catch (e: Exception) {
-                logger.w(e) { "Failed to load guest keyset" }
-                null
+    actual suspend fun loadGuestKeyset(): String? =
+        mutex.withLock {
+            withContext(Dispatchers.IO) {
+                try {
+                    if (!keysetFile.exists()) {
+                        null
+                    } else {
+                        keysetFile
+                            .readText(Charsets.UTF_8)
+                            .also { logger.d { "Guest keyset loaded" } }
+                    }
+                } catch (_: FileNotFoundException) {
+                    null
+                } catch (e: Exception) {
+                    logger.w(e) { "Failed to load guest keyset" }
+                    null
+                }
             }
         }
-    }
 
-    actual suspend fun clearGuestData() = mutex.withLock {
-        withContext(Dispatchers.IO) {
-            try {
-                if (masterKeyFile.exists()) masterKeyFile.delete()
-                if (keysetFile.exists()) keysetFile.delete()
-                logger.i { "All guest data cleared" }
-            } catch (e: Exception) {
-                logger.e(e) { "Failed to clear guest data" }
-                throw GuestKeyStorageException.ClearFailed(e)
+    actual suspend fun clearGuestData() =
+        mutex.withLock {
+            withContext(Dispatchers.IO) {
+                try {
+                    if (masterKeyFile.exists()) {
+                        masterKeyFile.delete()
+                    }
+
+                    if (keysetFile.exists()) {
+                        keysetFile.delete()
+                    }
+
+                    logger.i { "All guest data cleared" }
+                } catch (e: Exception) {
+                    logger.e(e) { "Failed to clear guest data" }
+                    throw GuestKeyStorageException.ClearFailed(e)
+                }
             }
         }
-    }
 }

@@ -7,6 +7,5 @@ import org.penakelex.obscura.domain.repository.AuthRepository
 class ObserveSessionUseCase(
     private val authRepository: AuthRepository,
 ) {
-    operator fun invoke(): StateFlow<SessionState> =
-        authRepository.sessionState
+    operator fun invoke(): StateFlow<SessionState> = authRepository.sessionState
 }

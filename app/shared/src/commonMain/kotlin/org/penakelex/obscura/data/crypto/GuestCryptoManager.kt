@@ -16,18 +16,17 @@ class GuestCryptoManager(
             return
         }
 
-        val masterKey = guestKeyStorage.loadGuestMasterKey() ?: run {
-            val newKey = generateGuestMasterKey()
-            guestKeyStorage.saveGuestMasterKey(newKey)
-            newKey
-        }
+        val masterKey =
+            guestKeyStorage.loadGuestMasterKey() ?: run {
+                val newKey = generateGuestMasterKey()
+                guestKeyStorage.saveGuestMasterKey(newKey)
+                newKey
+            }
 
         val existingKeyset = guestKeyStorage.loadGuestKeyset()
 
-        val encryptedKeyset = cryptoProvider.initialize(
-            masterKey = masterKey,
-            encryptedKeysetJson = existingKeyset
-        )
+        val encryptedKeyset =
+            cryptoProvider.initialize(masterKey = masterKey, encryptedKeysetJson = existingKeyset)
 
         if (existingKeyset == null) {
             guestKeyStorage.saveGuestKeyset(encryptedKeyset)
@@ -43,7 +42,9 @@ class GuestCryptoManager(
     }
 
     private fun generateGuestMasterKey(): ByteArray =
-        ByteArray(GUEST_KEY_LENGTH).also { SecureRandom().nextBytes(it) }
+        ByteArray(GUEST_KEY_LENGTH).also {
+            SecureRandom().nextBytes(it)
+        }
 
     private companion object {
         const val GUEST_KEY_LENGTH = 32

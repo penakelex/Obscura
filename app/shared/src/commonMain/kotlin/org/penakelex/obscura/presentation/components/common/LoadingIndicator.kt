@@ -15,7 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import org.penakelex.obscura.presentation.theme.ObscuraDimens
 
-enum class LoadingSize(val size: Dp) {
+enum class LoadingSize(
+    val size: Dp,
+) {
     SMALL(ObscuraDimens.Size.iconMedium),
     MEDIUM(ObscuraDimens.Size.iconLarge),
     LARGE(ObscuraDimens.Size.fabSize),
@@ -33,11 +35,12 @@ fun LoadingIndicator(
     ) {
         CircularProgressIndicator(
             modifier = Modifier.size(size.size),
-            strokeWidth = when (size) {
-                LoadingSize.SMALL -> ObscuraDimens.Padding.xs / 2
-                LoadingSize.MEDIUM -> ObscuraDimens.Padding.xs / 2
-                LoadingSize.LARGE -> ObscuraDimens.Padding.xs
-            },
+            strokeWidth =
+                when (size) {
+                    LoadingSize.SMALL -> ObscuraDimens.Padding.xs / 2
+                    LoadingSize.MEDIUM -> ObscuraDimens.Padding.xs / 2
+                    LoadingSize.LARGE -> ObscuraDimens.Padding.xs
+                },
             color = MaterialTheme.colorScheme.primary,
         )
 

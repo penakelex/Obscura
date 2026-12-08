@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import org.penakelex.obscura.domain.exception.AuthException
 import org.penakelex.obscura.domain.exception.ValidationException
 import org.penakelex.obscura.domain.usecase.auth.authentication.RegisterUseCase
+import org.penakelex.obscura.domain.validation.InputValidator
 import org.penakelex.obscura.domain.validation.ValidationError
 import org.penakelex.obscura.presentation.navigation.NavRoute
 import org.penakelex.obscura.presentation.navigation.Navigator
@@ -38,104 +39,83 @@ class RegisterViewModel(
 
     fun onPasswordChange(password: String) {
         _uiState.update {
-            val confirmError = if (it.confirmPassword.isNotBlank() &&
-                it.confirmPassword != password
-            ) {
-                UiErrorMapper.mapForField(
-                    ValidationException(
-                        ValidationError.ConfirmPasswordMismatch()
-                    ),
-                    "confirmPassword"
-                )
-            } else null
-            it.copy(
-                password = password,
-                passwordError = null,
-                confirmPasswordError = confirmError
-            )
+            val confirmError =
+                if (it.confirmPassword.isNotBlank() && it.confirmPassword != password) {
+                    UiErrorMapper.mapForField(
+                        ValidationException(ValidationError.ConfirmPasswordMismatch()),
+                        "confirmPassword",
+                    )
+                } else {
+                    null
+                }
+            it.copy(password = password, passwordError = null, confirmPasswordError = confirmError)
         }
     }
 
     fun onConfirmPasswordChange(confirmPassword: String) {
         _uiState.update {
-            val error = if (confirmPassword.isNotBlank() &&
-                confirmPassword != it.password
-            ) {
-                UiErrorMapper.mapForField(
-                    ValidationException(
-                        ValidationError.ConfirmPasswordMismatch()
-                    ),
-                    "confirmPassword"
-                )
-            } else null
-            it.copy(
-                confirmPassword = confirmPassword,
-                confirmPasswordError = error
-            )
+            val error =
+                if (confirmPassword.isNotBlank() && confirmPassword != it.password) {
+                    UiErrorMapper.mapForField(
+                        ValidationException(ValidationError.ConfirmPasswordMismatch()),
+                        "confirmPassword",
+                    )
+                } else {
+                    null
+                }
+            it.copy(confirmPassword = confirmPassword, confirmPasswordError = error)
         }
     }
 
     fun onDeviceInfoChange(deviceInfo: String) {
         _uiState.update { state ->
-            val deviceInfoError = UiErrorMapper.mapForField(
-                ValidationException(
-                    buildList {
-                        addAll(
-                            org.penakelex.obscura.domain.validation
-                                .InputValidator.validateDeviceInfo(
-                                    deviceInfo
-                                )
-                        )
-                    }
-                ),
-                "deviceInfo"
-            )
-            state.copy(
-                deviceInfo = deviceInfo,
-                deviceInfoError = deviceInfoError
-            )
+            val deviceInfoError =
+                UiErrorMapper.mapForField(
+                    ValidationException(
+                        listOfNotNull(InputValidator.validateDeviceInfo(deviceInfo)),
+                    ),
+                    "deviceInfo",
+                )
+            state.copy(deviceInfo = deviceInfo, deviceInfoError = deviceInfoError)
         }
     }
 
     fun register() {
         val state = _uiState.value
-        if (state.isLoading || !state.isRegisterEnabled) return
+
+        if (state.isLoading || !state.isRegisterEnabled) {
+            return
+        }
+
         if (state.password != state.confirmPassword) {
             _uiState.update {
                 it.copy(
-                    confirmPasswordError = UiErrorMapper.mapForField(
-                        ValidationException(ValidationError.ConfirmPasswordMismatch()),
-                        "confirmPassword"
-                    )
+                    confirmPasswordError =
+                        UiErrorMapper.mapForField(
+                            ValidationException(ValidationError.ConfirmPasswordMismatch()),
+                            "confirmPassword",
+                        ),
                 )
             }
             return
         }
+
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
+
             try {
                 registerUseCase(
                     email = state.email,
                     password = state.password,
-                    deviceInfo = state.deviceInfo.takeIf { it.isNotBlank() }
+                    deviceInfo = state.deviceInfo.takeIf { it.isNotBlank() },
                 )
-                _events.send(
-                    UiEvent.ShowSnackbar(
-                        message = UiMessage.Success.RegisterSuccessful,
-                    )
-                )
+                _events.send(UiEvent.ShowSnackbar(message = UiMessage.Success.RegisterSuccessful))
             } catch (e: ValidationException) {
                 handleValidationErrors(e)
             } catch (e: AuthException) {
-                _events.send(
-                    UiEvent.ShowSnackbar(message = UiMessageMapper.map(e))
-                )
+                _events.send(UiEvent.ShowSnackbar(message = UiMessageMapper.map(e)))
             } catch (e: Exception) {
-                _events.send(
-                    UiEvent.ShowSnackbar(
-                        message = UiMessage.Error.Unknown(e.message),
-                    )
-                )
+                _events.send(UiEvent.ShowSnackbar(message = UiMessage.Error.Unknown(e.message)))
             } finally {
                 _uiState.update { it.copy(isLoading = false) }
             }
@@ -143,9 +123,7 @@ class RegisterViewModel(
     }
 
     fun onLoginClick() {
-        navigator.navigate(
-            route = NavRoute.Auth.Login
-        ) {
+        navigator.navigate(route = NavRoute.Auth.Login) {
             launchSingleTop = true
             popUpTo(NavRoute.Auth.Register) { inclusive = true }
         }
@@ -160,27 +138,23 @@ class RegisterViewModel(
 
     private fun handleValidationErrors(e: ValidationException) {
         val allErrors = UiErrorMapper.mapAll(e)
-        val emailError = allErrors.firstOrNull {
-            it is UiError.EmailBlank ||
+        val emailError =
+            allErrors.firstOrNull {
+                it is UiError.EmailBlank ||
                     it is UiError.EmailTooLong ||
                     it is UiError.EmailInvalidFormat
-        }
-        val passwordError = allErrors.firstOrNull {
-            it is UiError.PasswordTooShort ||
-                    it is UiError.PasswordTooLong
-        }
-        val confirmPasswordError = allErrors.firstOrNull {
-            it is UiError.ConfirmPasswordMismatch
-        }
-        val deviceInfoError = allErrors.firstOrNull {
-            it is UiError.DeviceInfoTooLong
-        }
+            }
+        val passwordError =
+            allErrors.firstOrNull {
+                it is UiError.PasswordTooShort || it is UiError.PasswordTooLong
+            }
+        val confirmPasswordError = allErrors.firstOrNull { it is UiError.ConfirmPasswordMismatch }
+        val deviceInfoError = allErrors.firstOrNull { it is UiError.DeviceInfoTooLong }
         _uiState.update {
             it.copy(
                 emailError = emailError,
                 passwordError = passwordError,
-                confirmPasswordError = confirmPasswordError
-                    ?: it.confirmPasswordError,
+                confirmPasswordError = confirmPasswordError ?: it.confirmPasswordError,
                 deviceInfoError = deviceInfoError,
             )
         }

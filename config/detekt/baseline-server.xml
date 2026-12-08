@@ -1,0 +1,28 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>LongMethod:AuthRouting.kt$@OptIn(ExperimentalUuidApi::class) fun Route.authRouting(authService: AuthService)</ID>
+    <ID>LongMethod:DatabaseManager.kt$DatabaseManager$fun init(serverConfigDatabase: ServerConfig.Database): Database</ID>
+    <ID>LongMethod:ErrorHandling.kt$fun Application.configureErrorHandling()</ID>
+    <ID>MagicNumber:DatabaseManager.kt$DatabaseManager$1000L</ID>
+    <ID>MagicNumber:DatabaseManager.kt$DatabaseManager$5000</ID>
+    <ID>MagicNumber:Sessions.kt$Sessions$128</ID>
+    <ID>MagicNumber:Sessions.kt$Sessions$64</ID>
+    <ID>MagicNumber:Users.kt$Users$255</ID>
+    <ID>MaxLineLength:NoteService.kt$NoteService$private suspend fun countUserNotes(userId: Uuid): Int</ID>
+    <ID>MaxLineLength:NotesServiceTest.kt$NotesServiceTest$private fun encodeData(text: String): String</ID>
+    <ID>ReturnCount:DatabaseManager.kt$DatabaseManager$fun isHealthy(): Boolean</ID>
+    <ID>ThrowsCount:AuthService.kt$AuthService$private fun validateAuthHash(authHash: String)</ID>
+    <ID>ThrowsCount:AuthService.kt$AuthService$private fun validateEmail(email: String)</ID>
+    <ID>ThrowsCount:AuthService.kt$AuthService$suspend fun changeEmail( userId: Uuid, request: ChangeEmailRequest ): SuccessResponse</ID>
+    <ID>ThrowsCount:AuthService.kt$AuthService$suspend fun changePassword( userId: Uuid, request: ChangePasswordRequest ): SuccessResponse</ID>
+    <ID>ThrowsCount:AuthService.kt$AuthService$suspend fun login(request: AuthRequest): SessionResponse</ID>
+    <ID>TooGenericExceptionCaught:DatabaseManager.kt$DatabaseManager$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:NotesCleanupJob.kt$NotesCleanupJob$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:NotesSyncService.kt$NotesSyncService$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:PasswordHasher.kt$PasswordHasher$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:SessionCleanupJob.kt$SessionCleanupJob$e: Exception</ID>
+    <ID>TooManyFunctions:AuthService.kt$AuthService</ID>
+  </CurrentIssues>
+</SmellBaseline>

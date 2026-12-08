@@ -27,9 +27,7 @@ fun CipherSelector(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(
-            ObscuraDimens.Padding.xs,
-        ),
+        verticalArrangement = Arrangement.spacedBy(ObscuraDimens.Padding.xs),
     ) {
         CipherType.entries.forEach { cipher ->
             CipherOption(
@@ -48,28 +46,24 @@ private fun CipherOption(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val label = when (cipher) {
-        CipherType.AES_GCM -> stringResource(Res.string.cipher_aes_gcm)
-        CipherType.XCHACHA20_POLY1305 ->
-            stringResource(Res.string.cipher_xchacha20)
-    }
+    val label =
+        when (cipher) {
+            CipherType.AES_GCM -> stringResource(Res.string.cipher_aes_gcm)
+            CipherType.XCHACHA20_POLY1305 -> stringResource(Res.string.cipher_xchacha20)
+        }
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(
-                horizontal = ObscuraDimens.Padding.m,
-                vertical = ObscuraDimens.Padding.s,
-            ),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(
+                    horizontal = ObscuraDimens.Padding.m,
+                    vertical = ObscuraDimens.Padding.s,
+                ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(
-            ObscuraDimens.Padding.m,
-        ),
+        horizontalArrangement = Arrangement.spacedBy(ObscuraDimens.Padding.m),
     ) {
-        RadioButton(
-            selected = isSelected,
-            onClick = onClick,
-        )
+        RadioButton(selected = isSelected, onClick = onClick)
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,

@@ -1,59 +1,37 @@
+@file:Suppress("ktlint:standard:no-wildcard-imports")
+
 package org.penakelex.obscura.presentation.util.error
 
 import androidx.compose.runtime.Composable
 import obscura.app.shared.generated.resources.*
-import org.jetbrains.compose.resources.stringResource
+import org.penakelex.obscura.presentation.util.text.TextSpec
+import org.penakelex.obscura.presentation.util.text.resolve
 
 @Composable
-fun UiError.toDisplayString(): String = when (this) {
-    UiError.EmailBlank ->
-        stringResource(Res.string.validation_email_blank)
+fun UiError.toDisplayString(): String = textSpec().resolve()
 
-    is UiError.EmailTooLong ->
-        stringResource(
-            Res.string.validation_email_too_long,
-            maxLength
-        )
+private fun UiError.textSpec(): TextSpec =
+    when (this) {
+        UiError.EmailBlank -> TextSpec(Res.string.validation_email_blank)
+        is UiError.EmailTooLong -> TextSpec(Res.string.validation_email_too_long, listOf(maxLength))
+        UiError.EmailInvalidFormat -> TextSpec(Res.string.validation_email_invalid_format)
+        is UiError.PasswordTooShort ->
+            TextSpec(Res.string.validation_password_too_short, listOf(minLength))
 
-    UiError.EmailInvalidFormat ->
-        stringResource(Res.string.validation_email_invalid_format)
+        is UiError.PasswordTooLong ->
+            TextSpec(Res.string.validation_password_too_long, listOf(maxLength))
 
-    is UiError.PasswordTooShort ->
-        stringResource(
-            Res.string.validation_password_too_short,
-            minLength
-        )
+        UiError.CurrentPasswordBlank -> TextSpec(Res.string.validation_current_password_blank)
+        UiError.PasswordsMatch -> TextSpec(Res.string.validation_passwords_match)
+        UiError.ConfirmPasswordMismatch ->
+            TextSpec(Res.string.validation_confirm_password_mismatch)
 
-    is UiError.PasswordTooLong ->
-        stringResource(
-            Res.string.validation_password_too_long,
-            maxLength
-        )
+        UiError.ContentBlank -> TextSpec(Res.string.validation_content_blank)
+        is UiError.ContentTooLong ->
+            TextSpec(Res.string.validation_content_too_long, listOf(maxLength))
 
-    UiError.CurrentPasswordBlank ->
-        stringResource(Res.string.validation_current_password_blank)
+        is UiError.DeviceInfoTooLong ->
+            TextSpec(Res.string.validation_device_info_too_long, listOf(maxLength))
 
-    UiError.PasswordsMatch ->
-        stringResource(Res.string.validation_passwords_match)
-
-    UiError.ConfirmPasswordMismatch ->
-        stringResource(Res.string.validation_confirm_password_mismatch)
-
-    UiError.ContentBlank ->
-        stringResource(Res.string.validation_content_blank)
-
-    is UiError.ContentTooLong ->
-        stringResource(
-            Res.string.validation_content_too_long,
-            maxLength
-        )
-
-    is UiError.DeviceInfoTooLong ->
-        stringResource(
-            Res.string.validation_device_info_too_long,
-            maxLength
-        )
-
-    UiError.InvalidTimestamp ->
-        stringResource(Res.string.validation_invalid_timestamp)
-}
+        UiError.InvalidTimestamp -> TextSpec(Res.string.validation_invalid_timestamp)
+    }

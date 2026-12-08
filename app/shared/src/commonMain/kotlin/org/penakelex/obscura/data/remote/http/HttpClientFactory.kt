@@ -12,32 +12,35 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 import org.penakelex.obscura.data.remote.config.NetworkConfig
 
-fun createHttpClient(): HttpClient = HttpClient(OkHttp) {
-    expectSuccess = true
+fun createHttpClient(): HttpClient =
+    HttpClient(OkHttp) {
+        expectSuccess = true
 
-    engine {
-        config {
-            retryOnConnectionFailure(true)
-            followRedirects(true)
+        engine {
+            config {
+                retryOnConnectionFailure(true)
+                followRedirects(true)
+            }
+        }
+
+        install(ContentNegotiation) {
+            json(
+                Json {
+                    ignoreUnknownKeys = true
+                    encodeDefaults = true
+                    isLenient = false
+                },
+            )
+        }
+
+        install(HttpTimeout) {
+            requestTimeoutMillis = NetworkConfig.Rest.TIMEOUT_MILLIS
+            connectTimeoutMillis = NetworkConfig.Rest.TIMEOUT_MILLIS
+            socketTimeoutMillis = NetworkConfig.Rest.TIMEOUT_MILLIS
+        }
+
+        install(Logging) {
+            logger = Logger.SIMPLE
+            level = LogLevel.INFO
         }
     }
-
-    install(ContentNegotiation) {
-        json(Json {
-            ignoreUnknownKeys = true
-            encodeDefaults = true
-            isLenient = false
-        })
-    }
-
-    install(HttpTimeout) {
-        requestTimeoutMillis = NetworkConfig.Rest.TIMEOUT_MILLIS
-        connectTimeoutMillis = NetworkConfig.Rest.TIMEOUT_MILLIS
-        socketTimeoutMillis = NetworkConfig.Rest.TIMEOUT_MILLIS
-    }
-
-    install(Logging) {
-        logger = Logger.SIMPLE
-        level = LogLevel.INFO
-    }
-}

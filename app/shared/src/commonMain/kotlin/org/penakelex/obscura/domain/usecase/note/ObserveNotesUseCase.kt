@@ -7,6 +7,5 @@ import org.penakelex.obscura.domain.repository.NoteRepository
 class ObserveNotesUseCase(
     private val noteRepository: NoteRepository,
 ) {
-    operator fun invoke(): Flow<NotesResult> =
-        noteRepository.observeNotes()
+    operator fun invoke(): Flow<NotesResult> = noteRepository.observeNotes()
 }

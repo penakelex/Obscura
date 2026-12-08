@@ -1,11 +1,15 @@
 package org.penakelex.obscura.data.local.dao
 
-import androidx.room.*
+import androidx.room.Dao
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
+import org.penakelex.obscura.data.local.entity.NoteEntity
 import org.penakelex.obscura.domain.model.common.CipherType
 import org.penakelex.obscura.domain.model.common.SyncStatus
-import org.penakelex.obscura.data.local.entity.NoteEntity
 import org.penakelex.obscura.domain.model.note.NoteSyncState
+import kotlin.time.Instant
 
 @Dao
 interface NoteDao {
@@ -14,17 +18,9 @@ interface NoteDao {
         SELECT * FROM notes
         WHERE isDeleted = 0
         ORDER BY updatedAt DESC
-        """
+        """,
     )
     fun observeActiveNotes(): Flow<List<NoteEntity>>
-
-    @Query(
-        """
-        SELECT COUNT(*) FROM notes 
-        WHERE isLocalOnly = 1 AND isDeleted = 0
-        """
-    )
-    fun observeLocalOnlyCount(): Flow<Int>
 
     @Query("SELECT * FROM notes WHERE id = :id")
     suspend fun getById(id: String): NoteEntity?
@@ -35,32 +31,28 @@ interface NoteDao {
         SELECT * FROM notes
         WHERE syncStatus != :syncedStatus
         ORDER BY updatedAt ASC
-        """
+        """,
     )
-    suspend fun getPendingChanges(
-        syncedStatus: SyncStatus = SyncStatus.SYNCED,
-    ): List<NoteEntity>
+    suspend fun getPendingChanges(syncedStatus: SyncStatus = SyncStatus.SYNCED): List<NoteEntity>
 
     @Query(
         """
     SELECT COUNT(*) FROM notes
     WHERE syncStatus != :syncedStatus AND isLocalOnly = 0
-    """
+    """,
     )
-    suspend fun getPendingCount(
-        syncedStatus: SyncStatus = SyncStatus.SYNCED
-    ): Int
+    suspend fun getPendingCount(syncedStatus: SyncStatus = SyncStatus.SYNCED): Int
 
     @Query(
         """
         SELECT id, syncStatus, updatedAt, isDeleted FROM notes
         WHERE id IN (:ids)
-        """
+        """,
     )
     suspend fun getSyncStates(ids: List<String>): List<NoteSyncState>
 
     @Query(
-        "SELECT * FROM notes WHERE isLocalOnly = 1 AND isDeleted = 0"
+        "SELECT * FROM notes WHERE isLocalOnly = 1 AND isDeleted = 0",
     )
     suspend fun getLocalOnlyNotes(): List<NoteEntity>
 
@@ -77,53 +69,50 @@ interface NoteDao {
         SET isDeleted = 1, syncStatus = :pendingStatus,
         updatedAt = :timestamp, version = version + 1
         WHERE id = :id
-    """
+    """,
     )
     suspend fun softDelete(
         id: String,
-        timestamp: Long,
-        pendingStatus: SyncStatus = SyncStatus.PENDING
+        timestamp: Instant,
+        pendingStatus: SyncStatus = SyncStatus.PENDING,
     )
 
     @Query(
         """
         UPDATE notes
-        SET syncStatus = :syncedStatus, updatedAt = :timestamp
+        SET syncStatus = :syncedStatus
         WHERE id = :id
-    """
+    """,
     )
     suspend fun markSynced(
         id: String,
-        timestamp: Long,
-        syncedStatus: SyncStatus = SyncStatus.SYNCED
+        syncedStatus: SyncStatus = SyncStatus.SYNCED,
     )
 
     @Query(
         """
         UPDATE notes
-        SET isLocalOnly = 0, syncStatus = :pendingStatus, 
-            updatedAt = :timestamp
-        WHERE id = :id
-        """
+        SET syncStatus = :syncedStatus
+        WHERE id IN (:ids)
+    """,
     )
-    suspend fun markAsSyncable(
-        id: String,
-        timestamp: Long,
-        pendingStatus: SyncStatus = SyncStatus.PENDING
+    suspend fun markAllSynced(
+        ids: List<String>,
+        syncedStatus: SyncStatus = SyncStatus.SYNCED,
     )
 
     @Query(
         """
         UPDATE notes
-        SET isDeleted = 0, syncStatus = :pendingStatus,
+        SET isDeleted = 0, syncStatus = :syncedStatus,
             updatedAt = :timestamp, version = version + 1
         WHERE id = :id
-        """
+    """,
     )
     suspend fun restore(
         id: String,
-        timestamp: Long,
-        pendingStatus: SyncStatus = SyncStatus.PENDING,
+        timestamp: Instant,
+        syncedStatus: SyncStatus = SyncStatus.SYNCED,
     )
 
     @Transaction
@@ -137,24 +126,26 @@ interface NoteDao {
             syncStatus = :syncedStatus,
             version = version + 1
         WHERE id = :id
-        """
+        """,
     )
     suspend fun resolveConflict(
         id: String,
         encryptedData: ByteArray,
         cipherType: CipherType,
-        updatedAt: Long,
+        updatedAt: Instant,
         isDeleted: Boolean,
-        syncedStatus: SyncStatus = SyncStatus.SYNCED
+        syncedStatus: SyncStatus = SyncStatus.SYNCED,
     )
 
     @Query(
         """
         DELETE FROM notes
-        WHERE isDeleted = 1 AND syncStatus = :syncedStatus
-        """
+        WHERE id IN (:ids) AND isDeleted = 1
+            AND syncStatus = :syncedStatus
+        """,
     )
-    suspend fun purgeDeleted(
+    suspend fun purgeSyncedTombstones(
+        ids: List<String>,
         syncedStatus: SyncStatus = SyncStatus.SYNCED,
     ): Int
 

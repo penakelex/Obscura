@@ -30,23 +30,19 @@ fun SyncStatusIndicator(
     showLabel: Boolean = false,
 ) {
     val colors = LocalObscuraColors.current
-    val (color, labelRes) = when (status) {
-        SyncStatus.SYNCED -> colors.syncStatusSynced to
-                Res.string.sync_status_synced
-        SyncStatus.PENDING -> colors.syncStatusPending to
-                Res.string.sync_status_pending
-        SyncStatus.CONFLICT -> colors.syncStatusConflict to
-                Res.string.sync_status_conflict
-    }
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    val (color, labelRes) =
+        when (status) {
+            SyncStatus.SYNCED -> colors.syncStatusSynced to Res.string.sync_status_synced
+            SyncStatus.PENDING -> colors.syncStatusPending to Res.string.sync_status_pending
+            SyncStatus.CONFLICT -> colors.syncStatusConflict to Res.string.sync_status_conflict
+        }
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Box(
-            modifier = Modifier
-                .size(ObscuraDimens.Size.syncIndicatorSize)
-                .clip(CircleShape)
-                .background(color),
+            modifier =
+                Modifier
+                    .size(ObscuraDimens.Size.syncIndicatorSize)
+                    .clip(CircleShape)
+                    .background(color),
         )
 
         if (showLabel) {

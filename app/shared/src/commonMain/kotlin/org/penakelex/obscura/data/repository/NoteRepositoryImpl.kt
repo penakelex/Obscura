@@ -2,7 +2,7 @@ package org.penakelex.obscura.data.repository
 
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import org.penakelex.obscura.data.crypto.CryptoException
 import org.penakelex.obscura.data.crypto.CryptoProvider
 import org.penakelex.obscura.data.local.dao.NoteDao
@@ -11,18 +11,17 @@ import org.penakelex.obscura.data.mapper.NoteMapper.toEntities
 import org.penakelex.obscura.data.mapper.NoteMapper.toSyncableNotes
 import org.penakelex.obscura.domain.exception.ObscuraDomainException
 import org.penakelex.obscura.domain.model.common.CipherType
+import org.penakelex.obscura.domain.model.common.SyncStatus
 import org.penakelex.obscura.domain.model.note.Note
 import org.penakelex.obscura.domain.model.note.NoteSyncState
 import org.penakelex.obscura.domain.model.note.NotesResult
-import org.penakelex.obscura.domain.model.common.SyncStatus
 import org.penakelex.obscura.domain.model.note.SyncableNote
 import org.penakelex.obscura.domain.repository.AuthRepository
 import org.penakelex.obscura.domain.repository.NoteRepository
 import kotlin.time.Clock
-import kotlin.uuid.ExperimentalUuidApi
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
-@OptIn(ExperimentalUuidApi::class)
 class NoteRepositoryImpl(
     private val noteDao: NoteDao,
     private val cryptoProvider: CryptoProvider,
@@ -31,7 +30,14 @@ class NoteRepositoryImpl(
     private val logger = Logger.withTag(LOG_TAG)
 
     override fun observeNotes(): Flow<NotesResult> =
-        noteDao.observeActiveNotes().map { entities ->
+        combine(
+            noteDao.observeActiveNotes(),
+            cryptoProvider.initializationState,
+        ) { entities, cryptoReady ->
+            if (!cryptoReady) {
+                return@combine NotesResult(notes = emptyList(), corruptedNoteIds = emptyList())
+            }
+
             val notes = mutableListOf<Note>()
             val corruptedIds = mutableListOf<String>()
 
@@ -48,15 +54,11 @@ class NoteRepositoryImpl(
                 logger.w { "Found ${corruptedIds.size} corrupted note(s)" }
             }
 
-            NotesResult(
-                notes = notes,
-                corruptedNoteIds = corruptedIds,
-            )
+            NotesResult(notes = notes, corruptedNoteIds = corruptedIds)
         }
 
     override suspend fun getById(id: String): Note =
-        noteDao.getById(id)?.toNote()
-            ?: throw ObscuraDomainException.NoteNotFoundException(id)
+        noteDao.getById(id)?.toNote() ?: throw ObscuraDomainException.NoteNotFoundException(id)
 
     override suspend fun create(
         content: String,
@@ -65,10 +67,7 @@ class NoteRepositoryImpl(
         ensureInitialized()
 
         val id = Uuid.random().toString()
-        val encryptedData = cryptoProvider.encrypt(
-            content.encodeToByteArray(),
-            cipherType,
-        )
+        val encryptedData = cryptoProvider.encrypt(content.encodeToByteArray(), cipherType)
         val isLocalOnly = !authRepository.isLoggedIn()
 
         noteDao.upsert(
@@ -76,95 +75,84 @@ class NoteRepositoryImpl(
                 id = id,
                 encryptedData = encryptedData,
                 cipherType = cipherType,
-                updatedAt = Clock.System.now().toEpochMilliseconds(),
+                updatedAt = Clock.System.now(),
                 syncStatus =
-                    if (isLocalOnly) SyncStatus.SYNCED
-                    else SyncStatus.PENDING,
+                    if (isLocalOnly) {
+                        SyncStatus.SYNCED
+                    } else {
+                        SyncStatus.PENDING
+                    },
                 version = 1,
                 isDeleted = false,
                 isLocalOnly = isLocalOnly,
-            )
+            ),
         )
-        logger.d {
-            "Created note: $id (cipher=$cipherType, localOnly=$isLocalOnly)"
-        }
+        logger.d { "Created note: $id (cipher=$cipherType, localOnly=$isLocalOnly)" }
         return id
     }
 
     override suspend fun update(
         id: String,
         content: String,
-        cipherType: CipherType
+        cipherType: CipherType,
     ) {
         ensureInitialized()
 
-        val existing = noteDao.getById(id)
-            ?: throw ObscuraDomainException.NoteNotFoundException(id)
+        val existing = noteDao.getById(id) ?: throw ObscuraDomainException.NoteNotFoundException(id)
+        val encryptedData = cryptoProvider.encrypt(content.encodeToByteArray(), cipherType)
 
-        val encryptedData = cryptoProvider.encrypt(
-            content.encodeToByteArray(),
-            cipherType
-        )
-
-        val updated = existing.copy(
-            encryptedData = encryptedData,
-            cipherType = cipherType,
-            updatedAt = Clock.System.now().toEpochMilliseconds(),
-            syncStatus = SyncStatus.PENDING,
-            version = existing.version + 1
-        )
+        val updated =
+            existing.copy(
+                encryptedData = encryptedData,
+                cipherType = cipherType,
+                updatedAt = Clock.System.now(),
+                syncStatus = SyncStatus.PENDING,
+                version = existing.version + 1,
+            )
 
         noteDao.upsert(updated)
         logger.d { "Updated note: $id" }
     }
 
     override suspend fun delete(id: String) {
-        noteDao.softDelete(
-            id = id,
-            timestamp = Clock.System.now().toEpochMilliseconds(),
-        )
+        noteDao.softDelete(id = id, timestamp = Clock.System.now())
         logger.d { "Soft-deleted note: $id" }
     }
 
     override suspend fun getPendingChanges(): List<SyncableNote> =
-        noteDao.getPendingChanges()
+        noteDao
+            .getPendingChanges()
             .filter { !it.isLocalOnly }
             .toSyncableNotes()
 
-    override suspend fun getPendingCount(): Int =
-        noteDao.getPendingCount()
+    override suspend fun getPendingCount(): Int = noteDao.getPendingCount()
 
-    override suspend fun markSynced(id: String) {
-        noteDao.markSynced(
-            id = id,
-            timestamp = Clock.System.now().toEpochMilliseconds()
-        )
+    override suspend fun markSynced(id: String) = noteDao.markSynced(id)
+
+    override suspend fun markAllSynced(ids: List<String>) {
+        if (ids.isNotEmpty()) {
+            noteDao.markAllSynced(ids)
+        }
     }
 
-    override suspend fun applyServerChanges(
-        notes: List<SyncableNote>,
-    ) {
+    override suspend fun applyServerChanges(notes: List<SyncableNote>) {
         noteDao.upsertAll(notes.toEntities())
         logger.i { "Applied ${notes.size} server changes" }
     }
 
-    override suspend fun getSyncStates(
-        ids: List<String>,
-    ): List<NoteSyncState> = noteDao.getSyncStates(ids)
+    override suspend fun getSyncStates(ids: List<String>): List<NoteSyncState> =
+        noteDao.getSyncStates(ids)
 
     override suspend fun restore(id: String) {
-        val existing = noteDao.getById(id)
-            ?: throw ObscuraDomainException.NoteNotFoundException(id)
+        val existing =
+            noteDao.getById(id) ?: throw ObscuraDomainException.NoteNotFoundException(id)
 
         if (!existing.isDeleted) {
             logger.d { "Note $id is not deleted, skipping restore" }
             return
         }
 
-        noteDao.restore(
-            id = id,
-            timestamp = Clock.System.now().toEpochMilliseconds(),
-        )
+        noteDao.restore(id = id, timestamp = Clock.System.now())
         logger.d { "Restored note: $id" }
     }
 
@@ -172,8 +160,8 @@ class NoteRepositoryImpl(
         id: String,
         serverEncryptedData: ByteArray,
         serverCipherType: CipherType,
-        serverUpdatedAt: Long,
-        serverIsDeleted: Boolean
+        serverUpdatedAt: Instant,
+        serverIsDeleted: Boolean,
     ) {
         noteDao.resolveConflict(
             id = id,
@@ -187,13 +175,15 @@ class NoteRepositoryImpl(
         }
     }
 
-    override suspend fun purgeDeleted(): Int {
-        val count = noteDao.purgeDeleted()
+    override suspend fun purgeSyncedTombstones(ids: List<String>): Int {
+        if (ids.isEmpty()) {
+            return 0
+        }
+
+        val count = noteDao.purgeSyncedTombstones(ids)
 
         if (count > 0) {
-            logger.i {
-                "Purged $count deleted note(s) from local database"
-            }
+            logger.i { "Purged $count synced tombstone(s) from local database" }
         }
 
         return count
@@ -211,15 +201,14 @@ class NoteRepositoryImpl(
     }
 
     private fun NoteEntity.toNote(): Note {
-        val decryptedContent = try {
-            cryptoProvider.decrypt(encryptedData, cipherType)
-                .decodeToString()
-        } catch (e: CryptoException) {
-            throw ObscuraDomainException.DecryptionException(
-                noteId = id,
-                cause = e
-            )
-        }
+        val decryptedContent =
+            try {
+                cryptoProvider
+                    .decrypt(encryptedData, cipherType)
+                    .decodeToString()
+            } catch (e: CryptoException) {
+                throw ObscuraDomainException.DecryptionException(noteId = id, cause = e)
+            }
 
         return Note(
             id = id,

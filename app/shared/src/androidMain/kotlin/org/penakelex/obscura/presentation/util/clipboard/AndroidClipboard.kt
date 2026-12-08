@@ -5,8 +5,10 @@ import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 
-class AndroidClipboard(context: Context) : Clipboard {
-    private val clipboardManager: ClipboardManager =
+class AndroidClipboard(
+    context: Context,
+) : Clipboard {
+    private val clipboardManager =
         context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
 
     override fun setText(text: String) {
@@ -15,10 +17,20 @@ class AndroidClipboard(context: Context) : Clipboard {
     }
 
     override fun getText(): String? {
-        if (!clipboardManager.hasPrimaryClip()) return null
+        if (!clipboardManager.hasPrimaryClip()) {
+            return null
+        }
+
         val description = clipboardManager.primaryClipDescription ?: return null
-        if (!description.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN)) return null
-        return clipboardManager.primaryClip?.getItemAt(0)?.text?.toString()
+
+        if (!description.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN)) {
+            return null
+        }
+
+        return clipboardManager.primaryClip
+            ?.getItemAt(0)
+            ?.text
+            ?.toString()
     }
 
     private companion object {

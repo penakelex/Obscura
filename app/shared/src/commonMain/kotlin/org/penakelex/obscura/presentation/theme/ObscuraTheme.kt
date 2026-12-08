@@ -19,30 +19,22 @@ fun ObscuraTheme(
     settingsGateway: SettingsGateway = koinInject(),
     content: @Composable () -> Unit,
 ) {
-    val settings by settingsGateway
-        .observe()
-        .collectAsState(initial = AppSettings())
-
+    val settings by settingsGateway.observe().collectAsState(initial = AppSettings())
     val isDarkTheme = shouldUseDarkTheme(settings.themeMode)
 
-    val colorScheme = if (isDarkTheme) DarkColors else LightColors
-    val typography = obscuraTypography()
-
     MaterialTheme(
-        colorScheme = colorScheme,
-        typography = typography,
+        colorScheme = if (isDarkTheme) DarkColors else LightColors,
+        typography = obscuraTypography(),
         shapes = ObscuraShapes,
     ) {
-        CompositionLocalProvider(
-            LocalObscuraColors provides ObscuraColors,
-            content = content,
-        )
+        CompositionLocalProvider(LocalObscuraColors provides ObscuraColors, content = content)
     }
 }
 
 @Composable
-private fun shouldUseDarkTheme(mode: ThemeMode): Boolean = when (mode) {
-    ThemeMode.LIGHT -> false
-    ThemeMode.DARK -> true
-    ThemeMode.SYSTEM -> isSystemInDarkTheme()
-}
+private fun shouldUseDarkTheme(mode: ThemeMode): Boolean =
+    when (mode) {
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+    }

@@ -9,7 +9,7 @@ import org.penakelex.obscura.data.local.entity.NoteEntity
 @Database(
     entities = [NoteEntity::class],
     version = 1,
-    exportSchema = true
+    exportSchema = true,
 )
 @TypeConverters(Converters::class)
 abstract class ObscuraDatabase : RoomDatabase() {

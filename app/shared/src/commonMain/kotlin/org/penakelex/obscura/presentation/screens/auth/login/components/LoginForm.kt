@@ -42,9 +42,10 @@ internal fun LoginForm(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = ObscuraDimens.Padding.l),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = ObscuraDimens.Padding.l),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(ObscuraDimens.Padding.m),
     ) {
@@ -75,8 +76,7 @@ internal fun LoginForm(
             value = state.deviceInfo ?: "",
             onValueChange = onDeviceInfoChange,
             label = stringResource(Res.string.device_info_optional),
-            placeholder =
-                stringResource(Res.string.device_info_placeholder),
+            placeholder = stringResource(Res.string.device_info_placeholder),
             enabled = !state.isLoading,
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),

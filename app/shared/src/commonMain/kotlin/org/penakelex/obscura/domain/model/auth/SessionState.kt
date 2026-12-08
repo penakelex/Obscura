@@ -1,5 +1,7 @@
 package org.penakelex.obscura.domain.model.auth
 
+import kotlin.time.Instant
+
 sealed interface SessionState {
     data object Loading : SessionState
 
@@ -7,6 +9,6 @@ sealed interface SessionState {
 
     data class Authenticated(
         val userId: String,
-        val expiresAt: Long
+        val expiresAt: Instant,
     ) : SessionState
 }

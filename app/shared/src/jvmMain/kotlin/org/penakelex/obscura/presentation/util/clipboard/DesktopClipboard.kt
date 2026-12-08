@@ -10,14 +10,16 @@ class DesktopClipboard : Clipboard {
         clipboard.setContents(StringSelection(text), null)
     }
 
-    override fun getText(): String? = try {
-        val clipboard = Toolkit.getDefaultToolkit().systemClipboard
-        if (clipboard.isDataFlavorAvailable(DataFlavor.stringFlavor)) {
-            clipboard.getData(DataFlavor.stringFlavor) as? String
-        } else {
+    override fun getText(): String? =
+        try {
+            val clipboard = Toolkit.getDefaultToolkit().systemClipboard
+
+            if (clipboard.isDataFlavorAvailable(DataFlavor.stringFlavor)) {
+                clipboard.getData(DataFlavor.stringFlavor) as? String
+            } else {
+                null
+            }
+        } catch (_: Exception) {
             null
         }
-    } catch (_: Exception) {
-        null
-    }
 }

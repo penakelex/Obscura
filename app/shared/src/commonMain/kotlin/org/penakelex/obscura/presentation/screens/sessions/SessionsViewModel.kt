@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
@@ -21,9 +20,8 @@ class SessionsViewModel(
     private val listSessionsUseCase: ListSessionsUseCase,
     private val revokeSessionUseCase: RevokeSessionUseCase,
 ) : ViewModel() {
-
     private val _uiState = MutableStateFlow(SessionsUiState())
-    val uiState: StateFlow<SessionsUiState> = _uiState.asStateFlow()
+    val uiState = _uiState.asStateFlow()
 
     private val _events = Channel<UiEvent>(Channel.BUFFERED)
     val events: Flow<UiEvent> = _events.receiveAsFlow()
@@ -35,33 +33,22 @@ class SessionsViewModel(
     private fun loadSessions() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
+
             try {
                 val sessions = listSessionsUseCase()
                 _uiState.update {
-                    it.copy(
-                        sessions = sessions,
-                        isLoading = false,
-                        isRefreshing = false,
-                    )
+                    it.copy(sessions = sessions, isLoading = false, isRefreshing = false)
                 }
             } catch (e: AuthException) {
                 _uiState.update {
                     it.copy(isLoading = false, isRefreshing = false)
                 }
-                _events.send(
-                    UiEvent.ShowSnackbar(
-                        message = UiMessageMapper.map(e),
-                    )
-                )
+                _events.send(UiEvent.ShowSnackbar(message = UiMessageMapper.map(e)))
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(isLoading = false, isRefreshing = false)
                 }
-                _events.send(
-                    UiEvent.ShowSnackbar(
-                        message = UiMessage.Error.Unknown(e.message),
-                    )
-                )
+                _events.send(UiEvent.ShowSnackbar(message = UiMessage.Error.Unknown(e.message)))
             }
         }
     }
@@ -73,16 +60,16 @@ class SessionsViewModel(
 
     fun onRevokeSessionClick(sessionId: String) {
         val session = _uiState.value.sessions.find { it.id == sessionId }
+
         if (session?.isCurrent == true) {
             viewModelScope.launch {
                 _events.send(
-                    UiEvent.ShowSnackbar(
-                        message = UiMessage.Warning.PasswordRecoveryUnavailable,
-                    )
+                    UiEvent.ShowSnackbar(message = UiMessage.Warning.PasswordRecoveryUnavailable),
                 )
             }
             return
         }
+
         _uiState.update { it.copy(pendingRevokeSessionId = sessionId) }
     }
 
@@ -97,25 +84,17 @@ class SessionsViewModel(
                         pendingRevokeSessionId = null,
                     )
                 }
-                _events.send(
-                    UiEvent.ShowSnackbar(
-                        message = UiMessage.Success.SessionRevoked,
-                    )
-                )
+                _events.send(UiEvent.ShowSnackbar(message = UiMessage.Success.SessionRevoked))
             } catch (e: AuthException) {
-                _uiState.update { it.copy(pendingRevokeSessionId = null) }
-                _events.send(
-                    UiEvent.ShowSnackbar(
-                        message = UiMessageMapper.map(e),
-                    )
-                )
+                _uiState.update {
+                    it.copy(pendingRevokeSessionId = null)
+                }
+                _events.send(UiEvent.ShowSnackbar(message = UiMessageMapper.map(e)))
             } catch (e: Exception) {
-                _uiState.update { it.copy(pendingRevokeSessionId = null) }
-                _events.send(
-                    UiEvent.ShowSnackbar(
-                        message = UiMessage.Error.Unknown(e.message),
-                    )
-                )
+                _uiState.update {
+                    it.copy(pendingRevokeSessionId = null)
+                }
+                _events.send(UiEvent.ShowSnackbar(message = UiMessage.Error.Unknown(e.message)))
             }
         }
     }

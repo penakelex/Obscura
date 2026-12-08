@@ -2,12 +2,13 @@ package org.penakelex.obscura.domain.model.note
 
 import org.penakelex.obscura.domain.model.common.CipherType
 import org.penakelex.obscura.domain.model.common.SyncStatus
+import kotlin.time.Instant
 
 data class SyncableNote(
     val id: String,
     val encryptedData: ByteArray,
     val cipherType: CipherType,
-    val updatedAt: Long,
+    val updatedAt: Instant,
     val isDeleted: Boolean,
     val version: Int,
     val syncStatus: SyncStatus,
@@ -24,7 +25,9 @@ data class SyncableNote(
         if (version != other.version) return false
         if (isLocalOnly != other.isLocalOnly) return false
         if (id != other.id) return false
-        if (!encryptedData.contentEquals(other.encryptedData)) return false
+        if (!encryptedData.contentEquals(other.encryptedData)) {
+            return false
+        }
         if (cipherType != other.cipherType) return false
         if (syncStatus != other.syncStatus) return false
 

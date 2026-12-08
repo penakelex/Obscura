@@ -6,11 +6,12 @@ import org.penakelex.obscura.data.crypto.CryptoProvider
 import org.penakelex.obscura.data.crypto.GuestCryptoManager
 import org.penakelex.obscura.data.storage.GuestKeyStorage
 
-val cryptoModule: Module = module {
-    single {
-        GuestCryptoManager(
-            cryptoProvider = get<CryptoProvider>(),
-            guestKeyStorage = get<GuestKeyStorage>(),
-        )
+val cryptoModule: Module =
+    module {
+        single {
+            GuestCryptoManager(
+                cryptoProvider = get<CryptoProvider>(),
+                guestKeyStorage = get<GuestKeyStorage>(),
+            )
+        }
     }
-}

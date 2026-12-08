@@ -16,10 +16,7 @@ class ObscuraApplication : Application() {
         startKoin {
             androidLogger()
             androidContext(this@ObscuraApplication)
-            modules(
-                sharedModules +
-                        androidPlatformModule(this@ObscuraApplication)
-            )
+            modules(sharedModules + androidPlatformModule(this@ObscuraApplication))
         }
 
         logger.i { "Obscura application started" }

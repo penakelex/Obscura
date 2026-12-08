@@ -15,11 +15,10 @@ data class NoteEditorUiState(
 ) {
     val isEditMode: Boolean get() = noteId != null
     val isSaveEnabled: Boolean
-        get() = !isLoading &&
+        get() =
+            !isLoading &&
                 !isSaving &&
                 content.isNotBlank() &&
                 contentError == null &&
                 !isDecryptionFailed
-    val canNavigateBack: Boolean
-        get() = !isLoading && !isSaving && !hasUnsavedChanges
 }

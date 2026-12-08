@@ -34,21 +34,22 @@ fun CorruptedNotesBanner(
         contentColor = MaterialTheme.colorScheme.onErrorContainer,
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = ObscuraDimens.Padding.m,
-                    end = ObscuraDimens.Padding.s,
-                    top = ObscuraDimens.Padding.m,
-                    bottom = ObscuraDimens.Padding.m,
-                ),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = ObscuraDimens.Padding.m,
+                        end = ObscuraDimens.Padding.s,
+                        top = ObscuraDimens.Padding.m,
+                        bottom = ObscuraDimens.Padding.m,
+                    ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(ObscuraDimens.Padding.s),
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
             ) {
                 Icon(
                     imageVector = Icons.Default.Warning,
@@ -56,21 +57,18 @@ fun CorruptedNotesBanner(
                     modifier = Modifier.size(ObscuraDimens.Size.iconMedium),
                 )
                 Text(
-                    text = stringResource(
-                        Res.string.corrupted_notes_warning,
-                        count,
-                    ),
+                    text = stringResource(Res.string.corrupted_notes_warning, count),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
             IconButton(
                 onClick = onDismiss,
-                modifier = Modifier.size(ObscuraDimens.Size.iconMedium)
+                modifier = Modifier.size(ObscuraDimens.Size.iconMedium),
             ) {
                 Icon(
                     imageVector = Icons.Default.Close,
                     contentDescription = stringResource(Res.string.close),
-                    modifier = Modifier.size(ObscuraDimens.Size.iconSmall)
+                    modifier = Modifier.size(ObscuraDimens.Size.iconSmall),
                 )
             }
         }

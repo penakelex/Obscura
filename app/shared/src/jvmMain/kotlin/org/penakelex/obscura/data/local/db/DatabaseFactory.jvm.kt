@@ -12,9 +12,7 @@ actual class DatabaseFactory {
         val dbFile = File(dbPath, "obscura.db")
 
         return Room
-            .databaseBuilder<ObscuraDatabase>(
-                name = dbFile.absolutePath
-            )
+            .databaseBuilder<ObscuraDatabase>(name = dbFile.absolutePath)
             .setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(Dispatchers.IO)
             .fallbackToDestructiveMigration(true)

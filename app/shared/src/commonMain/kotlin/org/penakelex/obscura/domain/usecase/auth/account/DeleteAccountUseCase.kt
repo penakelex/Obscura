@@ -15,20 +15,15 @@ class DeleteAccountUseCase(
 ) {
     suspend operator fun invoke(currentPassword: String) {
         if (currentPassword.isBlank()) {
-            throw ValidationException(
-                ValidationError.CurrentPasswordBlank()
-            )
+            throw ValidationException(ValidationError.CurrentPasswordBlank())
         }
 
-        val keyset = authRepository.getCurrentKeyset()
-            ?: throw IllegalStateException(
-                "No keyset available — user must be logged in"
-            )
+        val keyset =
+            authRepository.getCurrentKeyset()
+                ?: throw IllegalStateException("No keyset available — user must be logged in")
 
         val salt = Base64.decode(keyset.salt)
-        val derived = keyDeriver
-            .deriveKey(currentPassword, salt)
-            .toDerivedKeys()
+        val derived = keyDeriver.deriveKey(currentPassword, salt).toDerivedKeys()
         val currentAuthHash = Base64.encode(derived.authKey)
 
         authRepository.deleteAccount(currentAuthHash)

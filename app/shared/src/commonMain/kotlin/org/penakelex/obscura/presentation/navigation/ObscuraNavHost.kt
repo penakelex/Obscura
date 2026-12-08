@@ -35,11 +35,12 @@ fun ObscuraNavHost(
 
     navController.HandleNavigationEvents(navigator)
 
-    val startDestination: NavRoute = when (sessionState) {
-        is SessionState.Loading -> NavRoute.Splash
-        is SessionState.Unauthenticated -> NavRoute.Main.NotesList
-        is SessionState.Authenticated -> NavRoute.Main.NotesList
-    }
+    val startDestination: NavRoute =
+        when (sessionState) {
+            is SessionState.Loading -> NavRoute.Splash
+            is SessionState.Unauthenticated -> NavRoute.Main.NotesList
+            is SessionState.Authenticated -> NavRoute.Main.NotesList
+        }
 
     NavHost(
         navController = navController,
@@ -60,10 +61,7 @@ fun ObscuraNavHost(
         }
         composable<NavRoute.Main.NoteEditor> { backStackEntry ->
             val route: NavRoute.Main.NoteEditor = backStackEntry.toRoute()
-            NoteEditorScreen(
-                noteId = route.noteId,
-                snackbarHostState = snackbarHostState,
-            )
+            NoteEditorScreen(noteId = route.noteId, snackbarHostState = snackbarHostState)
         }
         composable<NavRoute.Main.Settings> {
             SettingsScreen(
@@ -87,26 +85,36 @@ fun ObscuraNavHost(
 
     LaunchedEffect(sessionState) {
         val currentRoute = navController.currentDestination?.route
+
         when (sessionState) {
             is SessionState.Authenticated -> {
-                val isInAuth = currentRoute?.let { route ->
-                    route.contains("Login") || route.contains("Register")
-                } == true
+                val isInAuth =
+                    currentRoute?.let { route ->
+                        route.contains("Login") || route.contains("Register")
+                    } == true
+
                 if (isInAuth) {
                     navigator.navigate(NavRoute.Main.NotesList) {
-                        popUpTo(NavRoute.Auth.Login) { inclusive = true }
-                        popUpTo(NavRoute.Auth.Register) { inclusive = true }
+                        popUpTo(NavRoute.Auth.Login) {
+                            inclusive = true
+                        }
+                        popUpTo(NavRoute.Auth.Register) {
+                            inclusive = true
+                        }
                         launchSingleTop = true
                     }
                 }
             }
+
             is SessionState.Unauthenticated -> {
-                val isInProtectedScreen = currentRoute?.let { route ->
-                    route.contains("Settings") ||
+                val isInProtectedScreen =
+                    currentRoute?.let { route ->
+                        route.contains("Settings") ||
                             route.contains("Account") ||
                             route.contains("Sessions") ||
                             route.contains("NoteEditor")
-                } == true
+                    } == true
+
                 if (isInProtectedScreen) {
                     navigator.navigate(NavRoute.Main.NotesList) {
                         popUpTo(0) { inclusive = true }
@@ -114,7 +122,8 @@ fun ObscuraNavHost(
                     }
                 }
             }
-            SessionState.Loading -> {  }
+
+            SessionState.Loading -> {}
         }
     }
 }

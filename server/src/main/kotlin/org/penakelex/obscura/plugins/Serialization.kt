@@ -8,11 +8,13 @@ import kotlinx.serialization.json.Json
 
 fun Application.configureSerialization() {
     install(ContentNegotiation) {
-        json(Json {
-            ignoreUnknownKeys = true
-            encodeDefaults = true
-            isLenient = false
-            prettyPrint = false
-        })
+        json(
+            Json {
+                ignoreUnknownKeys = true
+                encodeDefaults = true
+                isLenient = false
+                prettyPrint = false
+            },
+        )
     }
 }
