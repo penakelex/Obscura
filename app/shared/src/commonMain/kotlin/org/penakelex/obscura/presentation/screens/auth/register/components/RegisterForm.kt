@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Card
@@ -27,9 +28,12 @@ import obscura.app.shared.generated.resources.email_placeholder
 import obscura.app.shared.generated.resources.have_account
 import obscura.app.shared.generated.resources.login
 import obscura.app.shared.generated.resources.password
+import obscura.app.shared.generated.resources.password_min_length_hint
+import obscura.app.shared.generated.resources.password_repeat
 import obscura.app.shared.generated.resources.password_warning
 import obscura.app.shared.generated.resources.register
 import org.jetbrains.compose.resources.stringResource
+import org.penakelex.obscura.domain.validation.InputValidator
 import org.penakelex.obscura.presentation.components.common.ButtonVariant
 import org.penakelex.obscura.presentation.components.common.ObscuraButton
 import org.penakelex.obscura.presentation.components.common.ObscuraTextField
@@ -62,7 +66,6 @@ fun RegisterForm(
             label = stringResource(Res.string.email),
             placeholder = stringResource(Res.string.email_placeholder),
             errorMessage = state.emailError?.toDisplayString(),
-            enabled = !state.isLoading,
             keyboardType = KeyboardType.Email,
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
@@ -73,18 +76,27 @@ fun RegisterForm(
             onValueChange = onPasswordChange,
             label = stringResource(Res.string.password),
             errorMessage = state.passwordError?.toDisplayString(),
-            enabled = !state.isLoading,
             isPassword = true,
             singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Text(
+            text =
+                stringResource(
+                    Res.string.password_min_length_hint,
+                    InputValidator.Limits.PASSWORD_MIN_LENGTH,
+                ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth(),
         )
 
         ObscuraTextField(
             value = state.confirmPassword,
             onValueChange = onConfirmPasswordChange,
-            label = stringResource(Res.string.password) + " *",
+            label = stringResource(Res.string.password_repeat),
             errorMessage = state.confirmPasswordError?.toDisplayString(),
-            enabled = !state.isLoading,
             isPassword = true,
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
@@ -96,7 +108,6 @@ fun RegisterForm(
             label = stringResource(Res.string.device_info_optional),
             placeholder = stringResource(Res.string.device_info_placeholder),
             errorMessage = state.deviceInfoError?.toDisplayString(),
-            enabled = !state.isLoading,
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -125,7 +136,8 @@ fun RegisterForm(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            TextButton(onClick = onLoginClick, enabled = !state.isLoading) {
+            Spacer(modifier = Modifier.width(ObscuraDimens.Padding.s))
+            TextButton(onClick = onLoginClick) {
                 Text(text = stringResource(Res.string.login))
             }
         }

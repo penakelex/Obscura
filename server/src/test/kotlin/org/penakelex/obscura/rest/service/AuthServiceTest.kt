@@ -89,10 +89,7 @@ class AuthServiceTest {
                     }
                 assertEquals(HttpStatusCode.Conflict, response.status)
                 val error = response.body<ErrorResponse>()
-                assertEquals(
-                    ErrorCodes.Auth.EMAIL_ALREADY_REGISTERED,
-                    error.code,
-                )
+                assertEquals(ErrorCodes.Auth.EMAIL_ALREADY_REGISTERED, error.code)
             }
         }
 
@@ -114,16 +111,11 @@ class AuthServiceTest {
                     }
                 assertEquals(HttpStatusCode.BadRequest, response.status)
                 val error = response.body<ErrorResponse>()
-                assertEquals(
-                    ErrorCodes.Validation.MULTIPLE_FIELDS_INVALID,
-                    error.code,
-                )
+                assertEquals(ErrorCodes.Validation.MULTIPLE_FIELDS_INVALID, error.code)
                 assertNotNull(error.details)
                 assertTrue(
                     error.details!!.any {
-                        it.field == "email" &&
-                            it.code ==
-                            ErrorCodes.Validation.INVALID_EMAIL_FORMAT
+                        it.field == "email" && it.code == ErrorCodes.Validation.INVALID_EMAIL_FORMAT
                     },
                 )
             }
@@ -147,16 +139,12 @@ class AuthServiceTest {
                     }
                 assertEquals(HttpStatusCode.BadRequest, response.status)
                 val error = response.body<ErrorResponse>()
-                assertEquals(
-                    ErrorCodes.Validation.MULTIPLE_FIELDS_INVALID,
-                    error.code,
-                )
+                assertEquals(ErrorCodes.Validation.MULTIPLE_FIELDS_INVALID, error.code)
                 assertNotNull(error.details)
                 assertTrue(
                     error.details!!.any {
                         it.field == "authHash" &&
-                            it.code ==
-                            ErrorCodes.Validation.PASSWORD_TOO_SHORT
+                            it.code == ErrorCodes.Validation.PASSWORD_TOO_SHORT
                     },
                 )
             }
@@ -181,10 +169,7 @@ class AuthServiceTest {
                     client.post("/api/auth/login") {
                         contentType(ContentType.Application.Json)
                         setBody(
-                            AuthRequest(
-                                email = "login@example.com",
-                                authHash = "SecurePass123",
-                            ),
+                            AuthRequest(email = "login@example.com", authHash = "SecurePass123"),
                         )
                     }
                 assertEquals(HttpStatusCode.OK, response.status)
@@ -214,18 +199,12 @@ class AuthServiceTest {
                     client.post("/api/auth/login") {
                         contentType(ContentType.Application.Json)
                         setBody(
-                            AuthRequest(
-                                email = "wrong@example.com",
-                                authHash = "WrongPassword1",
-                            ),
+                            AuthRequest(email = "wrong@example.com", authHash = "WrongPassword1"),
                         )
                     }
                 assertEquals(HttpStatusCode.Unauthorized, response.status)
                 val error = response.body<ErrorResponse>()
-                assertEquals(
-                    ErrorCodes.Auth.INVALID_CREDENTIALS,
-                    error.code,
-                )
+                assertEquals(ErrorCodes.Auth.INVALID_CREDENTIALS, error.code)
             }
         }
 
@@ -248,10 +227,7 @@ class AuthServiceTest {
                     client.post("/api/auth/login") {
                         contentType(ContentType.Application.Json)
                         setBody(
-                            AuthRequest(
-                                email = "me@example.com",
-                                authHash = "SecurePass123",
-                            ),
+                            AuthRequest(email = "me@example.com", authHash = "SecurePass123"),
                         )
                     }
                 val token = loginResponse.body<SessionResponse>().token
@@ -273,10 +249,7 @@ class AuthServiceTest {
                 val response = client.get("/api/auth/me")
                 assertEquals(HttpStatusCode.Unauthorized, response.status)
                 val error = response.body<ErrorResponse>()
-                assertEquals(
-                    ErrorCodes.Auth.SESSION_NOT_FOUND,
-                    error.code,
-                )
+                assertEquals(ErrorCodes.Auth.SESSION_NOT_FOUND, error.code)
             }
         }
 
@@ -299,14 +272,10 @@ class AuthServiceTest {
                     client.post("/api/auth/login") {
                         contentType(ContentType.Application.Json)
                         setBody(
-                            AuthRequest(
-                                email = "logout@example.com",
-                                authHash = "SecurePass123",
-                            ),
+                            AuthRequest(email = "logout@example.com", authHash = "SecurePass123"),
                         )
                     }
-                val token =
-                    loginResponse.body<SessionResponse>().token
+                val token = loginResponse.body<SessionResponse>().token
 
                 val logoutResponse =
                     client.post("/api/auth/logout") {
@@ -318,15 +287,9 @@ class AuthServiceTest {
                     client.get("/api/auth/me") {
                         header(HttpHeaders.Authorization, "Bearer $token")
                     }
-                assertEquals(
-                    HttpStatusCode.Unauthorized,
-                    meResponse.status,
-                )
+                assertEquals(HttpStatusCode.Unauthorized, meResponse.status)
                 val error = meResponse.body<ErrorResponse>()
-                assertEquals(
-                    ErrorCodes.Auth.SESSION_NOT_FOUND,
-                    error.code,
-                )
+                assertEquals(ErrorCodes.Auth.SESSION_NOT_FOUND, error.code)
             }
         }
 }

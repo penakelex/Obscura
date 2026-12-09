@@ -19,6 +19,7 @@ import org.penakelex.obscura.domain.usecase.auth.account.GetProfileUseCase
 import org.penakelex.obscura.domain.usecase.auth.session.LogoutAllUseCase
 import org.penakelex.obscura.domain.usecase.auth.session.LogoutUseCase
 import org.penakelex.obscura.domain.usecase.note.CheckUnsyncedNotesUseCase
+import org.penakelex.obscura.domain.validation.ValidationFields
 import org.penakelex.obscura.presentation.util.error.UiError
 import org.penakelex.obscura.presentation.util.error.UiErrorMapper
 import org.penakelex.obscura.presentation.util.event.UiEvent
@@ -48,9 +49,7 @@ class AccountViewModel(
         viewModelScope.launch {
             try {
                 val profile = getProfileUseCase()
-                _uiState.update {
-                    it.copy(email = profile.email, isLoading = false)
-                }
+                _uiState.update { it.copy(email = profile.email, isLoading = false) }
             } catch (e: AuthException) {
                 _events.send(UiEvent.ShowSnackbar(message = UiMessageMapper.map(e)))
                 _uiState.update { it.copy(isLoading = false) }
@@ -150,22 +149,19 @@ class AccountViewModel(
                     it.copy(isPasswordDialogVisible = false, isOperationInProgress = false)
                 }
             } catch (e: ValidationException) {
-                val currentError = UiErrorMapper.mapForField(e, "currentPassword")
-                val newError = UiErrorMapper.mapForField(e, "newPassword")
+                val currentError = UiErrorMapper.mapForField(e, ValidationFields.CURRENT_PASSWORD)
+                val newError = UiErrorMapper.mapForField(e, ValidationFields.NEW_PASSWORD)
                 onFieldErrors(currentError, newError)
-                _uiState.update {
-                    it.copy(isOperationInProgress = false)
-                }
+                _uiState.update { it.copy(isOperationInProgress = false) }
+            } catch (_: AuthException.InvalidCredentials) {
+                onFieldErrors(UiError.CurrentPasswordInvalid, null)
+                _uiState.update { it.copy(isOperationInProgress = false) }
             } catch (e: AuthException) {
                 handleAuthError(e)
-                _uiState.update {
-                    it.copy(isOperationInProgress = false)
-                }
+                _uiState.update { it.copy(isOperationInProgress = false) }
             } catch (e: Exception) {
                 _events.send(UiEvent.ShowSnackbar(message = UiMessage.Error.Unknown(e.message)))
-                _uiState.update {
-                    it.copy(isOperationInProgress = false)
-                }
+                _uiState.update { it.copy(isOperationInProgress = false) }
             }
         }
     }
@@ -186,22 +182,19 @@ class AccountViewModel(
                     it.copy(isEmailDialogVisible = false, isOperationInProgress = false)
                 }
             } catch (e: ValidationException) {
-                val currentError = UiErrorMapper.mapForField(e, "currentPassword")
-                val emailError = UiErrorMapper.mapForField(e, "email")
+                val currentError = UiErrorMapper.mapForField(e, ValidationFields.CURRENT_PASSWORD)
+                val emailError = UiErrorMapper.mapForField(e, ValidationFields.EMAIL)
                 onFieldErrors(currentError, emailError)
-                _uiState.update {
-                    it.copy(isOperationInProgress = false)
-                }
+                _uiState.update { it.copy(isOperationInProgress = false) }
+            } catch (_: AuthException.InvalidCredentials) {
+                onFieldErrors(UiError.CurrentPasswordInvalid, null)
+                _uiState.update { it.copy(isOperationInProgress = false) }
             } catch (e: AuthException) {
                 handleAuthError(e)
-                _uiState.update {
-                    it.copy(isOperationInProgress = false)
-                }
+                _uiState.update { it.copy(isOperationInProgress = false) }
             } catch (e: Exception) {
                 _events.send(UiEvent.ShowSnackbar(message = UiMessage.Error.Unknown(e.message)))
-                _uiState.update {
-                    it.copy(isOperationInProgress = false)
-                }
+                _uiState.update { it.copy(isOperationInProgress = false) }
             }
         }
     }
@@ -219,40 +212,31 @@ class AccountViewModel(
                     it.copy(isDeleteDialogVisible = false, isOperationInProgress = false)
                 }
             } catch (e: ValidationException) {
-                val error = UiErrorMapper.mapForField(e, "currentPassword")
+                val error = UiErrorMapper.mapForField(e, ValidationFields.CURRENT_PASSWORD)
                 onFieldError(error)
-                _uiState.update {
-                    it.copy(isOperationInProgress = false)
-                }
+                _uiState.update { it.copy(isOperationInProgress = false) }
+            } catch (_: AuthException.InvalidCredentials) {
+                onFieldError(UiError.CurrentPasswordInvalid)
+                _uiState.update { it.copy(isOperationInProgress = false) }
             } catch (e: AuthException) {
                 handleAuthError(e)
-                _uiState.update {
-                    it.copy(isOperationInProgress = false)
-                }
+                _uiState.update { it.copy(isOperationInProgress = false) }
             } catch (e: Exception) {
                 _events.send(UiEvent.ShowSnackbar(message = UiMessage.Error.Unknown(e.message)))
-                _uiState.update {
-                    it.copy(isOperationInProgress = false)
-                }
+                _uiState.update { it.copy(isOperationInProgress = false) }
             }
         }
     }
 
     private suspend fun handleAuthError(e: AuthException) {
         when (e) {
-            is AuthException.InvalidCredentials -> {
+            is AuthException.InvalidCredentials ->
                 _events.send(UiEvent.ShowSnackbar(message = UiMessage.Error.InvalidCredentials))
-            }
 
-            is AuthException.SessionExpired,
-            is AuthException.SessionNotFound,
-            -> {
+            is AuthException.SessionExpired, is AuthException.SessionNotFound ->
                 _events.send(UiEvent.ShowSnackbar(message = UiMessageMapper.map(e)))
-            }
 
-            else -> {
-                _events.send(UiEvent.ShowSnackbar(message = UiMessageMapper.map(e)))
-            }
+            else -> _events.send(UiEvent.ShowSnackbar(message = UiMessageMapper.map(e)))
         }
     }
 }

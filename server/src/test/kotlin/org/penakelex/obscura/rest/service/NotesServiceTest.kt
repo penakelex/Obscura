@@ -35,10 +35,7 @@ import kotlin.time.Instant
 
 class NotesServiceTest {
     private val mockKeyset =
-        KeysetData(
-            salt = "c2FsdA==",
-            encryptedKeyset = "ZW5jcnlwdGVkX2tleXNldA==",
-        )
+        KeysetData(salt = "c2FsdA==", encryptedKeyset = "ZW5jcnlwdGVkX2tleXNldA==")
 
     @AfterTest
     fun tearDown() {
@@ -62,12 +59,7 @@ class NotesServiceTest {
         val response =
             client.post("/api/auth/login") {
                 contentType(ContentType.Application.Json)
-                setBody(
-                    AuthRequest(
-                        email = email,
-                        authHash = "SecurePass123",
-                    ),
-                )
+                setBody(AuthRequest(email = email, authHash = "SecurePass123"))
             }
         return response.body<SessionResponse>().token
     }
@@ -145,11 +137,9 @@ class NotesServiceTest {
                                 listOf(
                                     NoteChange(
                                         id = noteId,
-                                        encryptedData =
-                                            encodeData("Secret note"),
+                                        encryptedData = encodeData("Secret note"),
                                         cipherType = 1,
-                                        updatedAt =
-                                            Clock.System.now(),
+                                        updatedAt = Clock.System.now(),
                                         isDeleted = false,
                                     ),
                                 ),
@@ -176,16 +166,12 @@ class NotesServiceTest {
                 val token = registerAndLogin(client)
 
                 val response =
-                    client
-                        .get("/api/notes/99999999-9999-9999-9999-999999999999") {
-                            header(HttpHeaders.Authorization, "Bearer $token")
-                        }
+                    client.get("/api/notes/99999999-9999-9999-9999-999999999999") {
+                        header(HttpHeaders.Authorization, "Bearer $token")
+                    }
                 assertEquals(HttpStatusCode.NotFound, response.status)
                 val error = response.body<ErrorResponse>()
-                assertEquals(
-                    ErrorCodes.Resources.NOTE_NOT_FOUND,
-                    error.code,
-                )
+                assertEquals(ErrorCodes.Resources.NOTE_NOT_FOUND, error.code)
             }
         }
 
@@ -208,11 +194,9 @@ class NotesServiceTest {
                                     listOf(
                                         NoteChange(
                                             id = noteId,
-                                            encryptedData =
-                                                encodeData("Synced note"),
+                                            encryptedData = encodeData("Synced note"),
                                             cipherType = 1,
-                                            updatedAt =
-                                                Clock.System.now(),
+                                            updatedAt = Clock.System.now(),
                                             isDeleted = false,
                                         ),
                                     ),
@@ -269,8 +253,7 @@ class NotesServiceTest {
                                 listOf(
                                     NoteChange(
                                         id = "33333333-3333-3333-3333-333333333333",
-                                        encryptedData =
-                                            encodeData("Delta note"),
+                                        encryptedData = encodeData("Delta note"),
                                         cipherType = 1,
                                         updatedAt = Instant.fromEpochMilliseconds(now),
                                         isDeleted = false,

@@ -19,10 +19,10 @@ class LogoutUseCase(
     suspend operator fun invoke() {
         authRepository.logout()
         accountKeyStorage.clear()
-        noteRepository.clearAll()
+        noteRepository.clearAllNonLocal()
         settingsGateway.setLastSyncTimestamp(0L)
         guestCryptoManager.initializeGuestMode()
-        logger.i { "Logged out, local notes cleared, guest mode re-initialized" }
+        logger.i { "Logged out, synced notes cleared, local notes kept, guest mode re-initialized" }
     }
 
     private companion object {

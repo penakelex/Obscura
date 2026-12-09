@@ -40,14 +40,10 @@ class SessionsViewModel(
                     it.copy(sessions = sessions, isLoading = false, isRefreshing = false)
                 }
             } catch (e: AuthException) {
-                _uiState.update {
-                    it.copy(isLoading = false, isRefreshing = false)
-                }
+                _uiState.update { it.copy(isLoading = false, isRefreshing = false) }
                 _events.send(UiEvent.ShowSnackbar(message = UiMessageMapper.map(e)))
             } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(isLoading = false, isRefreshing = false)
-                }
+                _uiState.update { it.copy(isLoading = false, isRefreshing = false) }
                 _events.send(UiEvent.ShowSnackbar(message = UiMessage.Error.Unknown(e.message)))
             }
         }
@@ -86,14 +82,10 @@ class SessionsViewModel(
                 }
                 _events.send(UiEvent.ShowSnackbar(message = UiMessage.Success.SessionRevoked))
             } catch (e: AuthException) {
-                _uiState.update {
-                    it.copy(pendingRevokeSessionId = null)
-                }
+                _uiState.update { it.copy(pendingRevokeSessionId = null) }
                 _events.send(UiEvent.ShowSnackbar(message = UiMessageMapper.map(e)))
             } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(pendingRevokeSessionId = null)
-                }
+                _uiState.update { it.copy(pendingRevokeSessionId = null) }
                 _events.send(UiEvent.ShowSnackbar(message = UiMessage.Error.Unknown(e.message)))
             }
         }

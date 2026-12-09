@@ -14,11 +14,14 @@ import kotlinx.coroutines.launch
 import org.penakelex.obscura.domain.exception.ObscuraDomainException
 import org.penakelex.obscura.domain.exception.ValidationException
 import org.penakelex.obscura.domain.model.common.CipherType
+import org.penakelex.obscura.domain.repository.AuthRepository
 import org.penakelex.obscura.domain.usecase.note.CreateNoteUseCase
 import org.penakelex.obscura.domain.usecase.note.GetNoteUseCase
+import org.penakelex.obscura.domain.usecase.note.SetNoteLocalOnlyUseCase
 import org.penakelex.obscura.domain.usecase.note.UpdateNoteUseCase
 import org.penakelex.obscura.domain.usecase.settings.GetSettingsUseCase
 import org.penakelex.obscura.domain.usecase.sync.SyncNotesUseCase
+import org.penakelex.obscura.domain.validation.ValidationFields
 import org.penakelex.obscura.presentation.navigation.Navigator
 import org.penakelex.obscura.presentation.util.error.UiErrorMapper
 import org.penakelex.obscura.presentation.util.event.UiEvent
@@ -33,6 +36,8 @@ class NoteEditorViewModel(
     private val getNoteUseCase: GetNoteUseCase,
     private val getSettingsUseCase: GetSettingsUseCase,
     private val syncNotesUseCase: SyncNotesUseCase,
+    private val setNoteLocalOnlyUseCase: SetNoteLocalOnlyUseCase,
+    private val authRepository: AuthRepository,
     private val navigator: Navigator,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(NoteEditorUiState(noteId = noteId))
@@ -55,7 +60,11 @@ class NoteEditorViewModel(
             } else {
                 val settings = getSettingsUseCase.get()
                 _uiState.update {
-                    it.copy(cipherType = settings.defaultCipherType, isLoading = false)
+                    it.copy(
+                        cipherType = settings.defaultCipherType,
+                        isLoading = false,
+                        isLoggedIn = authRepository.isLoggedIn(),
+                    )
                 }
             }
         }
@@ -72,12 +81,12 @@ class NoteEditorViewModel(
                     isLoading = false,
                     hasUnsavedChanges = false,
                     isDecryptionFailed = false,
+                    isLocalOnly = note.isLocalOnly,
+                    isLoggedIn = authRepository.isLoggedIn(),
                 )
             }
         } catch (_: ObscuraDomainException.DecryptionException) {
-            _uiState.update {
-                it.copy(isLoading = false, isDecryptionFailed = true)
-            }
+            _uiState.update { it.copy(isLoading = false, isDecryptionFailed = true) }
             _events.send(UiEvent.ShowSnackbar(message = UiMessage.Error.DecryptionFailed))
         } catch (_: ObscuraDomainException.NoteNotFoundException) {
             _events.send(UiEvent.ShowSnackbar(message = UiMessage.Error.NoteNotFound(id)))
@@ -99,9 +108,7 @@ class NoteEditorViewModel(
     }
 
     fun onCipherTypeChange(cipherType: CipherType) {
-        _uiState.update {
-            it.copy(cipherType = cipherType, hasUnsavedChanges = true)
-        }
+        _uiState.update { it.copy(cipherType = cipherType, hasUnsavedChanges = true) }
         scheduleAutoSave()
     }
 
@@ -125,6 +132,13 @@ class NoteEditorViewModel(
             return
         }
 
+        if (!state.hasUnsavedChanges && state.noteId != null) {
+            viewModelScope.launch {
+                _events.send(UiEvent.ShowSnackbar(message = UiMessage.Success.AlreadySaved))
+            }
+            return
+        }
+
         autoSaveJob?.cancel()
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true) }
@@ -139,21 +153,54 @@ class NoteEditorViewModel(
                         )
                         state.noteId
                     } else {
-                        createNoteUseCase(content = state.content, cipherType = state.cipherType)
+                        createNoteUseCase(
+                            content = state.content,
+                            cipherType = state.cipherType,
+                            localOnly = state.isLocalOnly && state.isLoggedIn,
+                        )
                     }
                 initialContent = state.content
                 _uiState.update {
                     it.copy(noteId = savedId, isSaving = false, hasUnsavedChanges = false)
                 }
-                _events.send(UiEvent.ShowSnackbar(message = UiMessage.Success.NoteSaved))
                 triggerSync()
             } catch (e: ValidationException) {
-                val contentError = UiErrorMapper.mapForField(e, "content")
-                _uiState.update {
-                    it.copy(isSaving = false, contentError = contentError)
-                }
+                val contentError = UiErrorMapper.mapForField(e, ValidationFields.CONTENT)
+                _uiState.update { it.copy(isSaving = false, contentError = contentError) }
             } catch (e: Exception) {
                 _uiState.update { it.copy(isSaving = false) }
+                _events.send(UiEvent.ShowSnackbar(message = UiMessageMapper.map(e)))
+            }
+        }
+    }
+
+    fun toggleLocalOnly() {
+        val state = _uiState.value
+
+        if (!state.isLocalToggleEnabled) {
+            return
+        }
+
+        val id = state.noteId
+
+        if (id == null) {
+            _uiState.update { it.copy(isLocalOnly = !it.isLocalOnly) }
+            return
+        }
+
+        viewModelScope.launch {
+            try {
+                if (state.isLocalOnly) {
+                    setNoteLocalOnlyUseCase.makeSynced(id)
+                    _uiState.update { it.copy(isLocalOnly = false) }
+                    _events.send(UiEvent.ShowSnackbar(message = UiMessage.Success.NoteMadeSynced))
+                } else {
+                    val newId = setNoteLocalOnlyUseCase.makeLocal(id)
+                    _uiState.update { it.copy(noteId = newId, isLocalOnly = true) }
+                    _events.send(UiEvent.ShowSnackbar(message = UiMessage.Success.NoteMadeLocal))
+                }
+                triggerSync()
+            } catch (e: Exception) {
                 _events.send(UiEvent.ShowSnackbar(message = UiMessageMapper.map(e)))
             }
         }

@@ -27,6 +27,7 @@ object UiErrorMapper {
             is ValidationError.PasswordTooShort -> UiError.PasswordTooShort(error.minLength)
             is ValidationError.PasswordTooLong -> UiError.PasswordTooLong(error.maxLength)
             is ValidationError.CurrentPasswordBlank -> UiError.CurrentPasswordBlank
+            is ValidationError.CurrentPasswordInvalid -> UiError.CurrentPasswordInvalid
             is ValidationError.PasswordsMatch -> UiError.PasswordsMatch
             is ValidationError.ConfirmPasswordMismatch -> UiError.ConfirmPasswordMismatch
             is ValidationError.ContentBlank -> UiError.ContentBlank

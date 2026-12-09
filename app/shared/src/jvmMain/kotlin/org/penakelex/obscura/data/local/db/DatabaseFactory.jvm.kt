@@ -15,6 +15,7 @@ actual class DatabaseFactory {
             .databaseBuilder<ObscuraDatabase>(name = dbFile.absolutePath)
             .setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(Dispatchers.IO)
+            .addMigrations(ObscuraDatabase.MIGRATION_1_2)
             .fallbackToDestructiveMigration(true)
             .build()
     }

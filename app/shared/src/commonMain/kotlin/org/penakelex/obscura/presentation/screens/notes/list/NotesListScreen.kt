@@ -22,8 +22,14 @@ import obscura.app.shared.generated.resources.Res
 import obscura.app.shared.generated.resources.cancel
 import obscura.app.shared.generated.resources.create_note
 import obscura.app.shared.generated.resources.delete
+import obscura.app.shared.generated.resources.delete_corrupted_notes
+import obscura.app.shared.generated.resources.delete_corrupted_notes_confirm
 import obscura.app.shared.generated.resources.delete_note
 import obscura.app.shared.generated.resources.delete_note_confirm
+import obscura.app.shared.generated.resources.guest_notes_keep_local
+import obscura.app.shared.generated.resources.guest_notes_migrate
+import obscura.app.shared.generated.resources.guest_notes_prompt_message
+import obscura.app.shared.generated.resources.guest_notes_prompt_title
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.penakelex.obscura.presentation.components.common.FullScreenLoading
@@ -48,6 +54,7 @@ fun NotesListScreen(
     val cancelText = stringResource(Res.string.cancel)
 
     val showDeleteConfirmDialog = remember { mutableStateOf(false) }
+    val showDeleteCorruptedDialog = remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
@@ -104,6 +111,42 @@ fun NotesListScreen(
         )
     }
 
+    if (showDeleteCorruptedDialog.value) {
+        ConfirmDialog(
+            title = stringResource(Res.string.delete_corrupted_notes),
+            message =
+                stringResource(
+                    Res.string.delete_corrupted_notes_confirm,
+                    state.corruptedNoteIds.size,
+                ),
+            confirmText = confirmText,
+            dismissText = cancelText,
+            onConfirm = {
+                viewModel.onDeleteCorruptedConfirmed()
+                showDeleteCorruptedDialog.value = false
+            },
+            onDismiss = { showDeleteCorruptedDialog.value = false },
+            isDestructive = true,
+        )
+    }
+
+    if (state.guestNotesPromptCount > 0) {
+        ConfirmDialog(
+            title = stringResource(Res.string.guest_notes_prompt_title),
+            message =
+                stringResource(
+                    Res.string.guest_notes_prompt_message,
+                    state.guestNotesPromptCount,
+                ),
+            confirmText = stringResource(Res.string.guest_notes_migrate),
+            dismissText = stringResource(Res.string.guest_notes_keep_local),
+            onConfirm = viewModel::onMigrateGuestNotes,
+            onDismiss = viewModel::onKeepGuestNotesLocal,
+            isDestructive = false,
+            autoDismissOnConfirm = false,
+        )
+    }
+
     NotesListScreenContent(
         state = state,
         onSearchToggle = viewModel::onToggleSearch,
@@ -123,6 +166,9 @@ fun NotesListScreen(
         onSwipeDelete = viewModel::onDeleteNoteSwipe,
         onToggleNoteSelection = viewModel::onToggleNoteSelection,
         onDismissCorruptedBanner = viewModel::onDismissCorruptedBanner,
+        onMinimizeCorruptedBanner = viewModel::onMinimizeCorruptedBanner,
+        onExpandCorruptedBanner = viewModel::onExpandCorruptedBanner,
+        onDeleteCorruptedClick = { showDeleteCorruptedDialog.value = true },
     )
 }
 
@@ -146,6 +192,9 @@ private fun NotesListScreenContent(
     onSwipeDelete: (String) -> Unit,
     onToggleNoteSelection: (String) -> Unit,
     onDismissCorruptedBanner: () -> Unit,
+    onMinimizeCorruptedBanner: () -> Unit,
+    onExpandCorruptedBanner: () -> Unit,
+    onDeleteCorruptedClick: () -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -161,6 +210,7 @@ private fun NotesListScreenContent(
                 onDeselectAll = onDeselectAll,
                 onDeleteSelected = onDeleteSelected,
                 onCancelSelection = onCancelSelection,
+                onExpandCorruptedBanner = onExpandCorruptedBanner,
             )
         },
         floatingActionButton = {
@@ -194,8 +244,9 @@ private fun NotesListScreenContent(
                     onRefresh = onRefresh,
                     onSwipeDelete = onSwipeDelete,
                     onToggleNoteSelection = onToggleNoteSelection,
-                    onDismissCorruptedBanner =
-                    onDismissCorruptedBanner,
+                    onDismissCorruptedBanner = onDismissCorruptedBanner,
+                    onMinimizeCorruptedBanner = onMinimizeCorruptedBanner,
+                    onDeleteCorruptedClick = onDeleteCorruptedClick,
                 )
             }
         }

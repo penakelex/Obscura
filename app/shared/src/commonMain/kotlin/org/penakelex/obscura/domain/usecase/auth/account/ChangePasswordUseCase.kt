@@ -2,6 +2,7 @@ package org.penakelex.obscura.domain.usecase.auth.account
 
 import co.touchlab.kermit.Logger
 import org.penakelex.obscura.contract.rest.common.auth.KeysetData
+import org.penakelex.obscura.data.crypto.CryptoException
 import org.penakelex.obscura.data.crypto.CryptoProvider
 import org.penakelex.obscura.data.crypto.KeyDeriver
 import org.penakelex.obscura.data.crypto.toDerivedKeys
@@ -10,6 +11,7 @@ import org.penakelex.obscura.domain.exception.ValidationException
 import org.penakelex.obscura.domain.repository.AuthRepository
 import org.penakelex.obscura.domain.validation.InputValidator
 import org.penakelex.obscura.domain.validation.ValidationError
+import org.penakelex.obscura.domain.validation.ValidationFields
 import kotlin.io.encoding.Base64
 
 class ChangePasswordUseCase(
@@ -34,11 +36,15 @@ class ChangePasswordUseCase(
         val newKeys = keyDeriver.deriveKey(newPassword, salt).toDerivedKeys()
 
         val newEncryptedKeyset =
-            cryptoProvider.reEncryptKeyset(
-                currentEncryptedKeyset = currentKeyset.encryptedKeyset,
-                currentMasterKey = currentKeys.masterKey,
-                newMasterKey = newKeys.masterKey,
-            )
+            try {
+                cryptoProvider.reEncryptKeyset(
+                    currentEncryptedKeyset = currentKeyset.encryptedKeyset,
+                    currentMasterKey = currentKeys.masterKey,
+                    newMasterKey = newKeys.masterKey,
+                )
+            } catch (_: CryptoException) {
+                throw ValidationException(ValidationError.CurrentPasswordInvalid())
+            }
 
         authRepository.changePassword(
             currentAuthHash = Base64.encode(currentKeys.authKey),
@@ -64,7 +70,9 @@ class ChangePasswordUseCase(
                     add(ValidationError.CurrentPasswordBlank())
                 }
 
-                InputValidator.validatePassword(newPassword)?.let(::add)
+                InputValidator
+                    .validatePassword(newPassword, field = ValidationFields.NEW_PASSWORD)
+                    ?.let(::add)
 
                 if (currentPassword.isNotBlank() &&
                     newPassword.isNotBlank() &&

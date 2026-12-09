@@ -33,6 +33,7 @@ import org.penakelex.obscura.presentation.components.common.ButtonVariant
 import org.penakelex.obscura.presentation.components.common.ObscuraButton
 import org.penakelex.obscura.presentation.theme.ObscuraDimens
 import org.penakelex.obscura.presentation.util.date.DateFormatter
+import org.penakelex.obscura.presentation.util.date.rememberMinuteTicker
 import org.penakelex.obscura.presentation.util.date.toDisplayString
 
 @Composable
@@ -54,10 +55,11 @@ fun SessionCard(
             MaterialTheme.colorScheme.onSurface
         }
 
+    val now = rememberMinuteTicker()
     val createdAtLabel =
-        remember(session.createdAt) { DateFormatter.formatRelative(session.createdAt) }
+        remember(session.createdAt, now) { DateFormatter.formatRelative(session.createdAt) }
     val expiresAtLabel =
-        remember(session.expiresAt) { DateFormatter.formatRelative(session.expiresAt) }
+        remember(session.expiresAt, now) { DateFormatter.formatRelative(session.expiresAt) }
 
     Card(
         modifier = modifier.fillMaxWidth(),

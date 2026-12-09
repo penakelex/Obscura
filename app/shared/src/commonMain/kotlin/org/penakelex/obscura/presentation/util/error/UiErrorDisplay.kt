@@ -22,9 +22,9 @@ private fun UiError.textSpec(): TextSpec =
             TextSpec(Res.string.validation_password_too_long, listOf(maxLength))
 
         UiError.CurrentPasswordBlank -> TextSpec(Res.string.validation_current_password_blank)
+        UiError.CurrentPasswordInvalid -> TextSpec(Res.string.validation_current_password_invalid)
         UiError.PasswordsMatch -> TextSpec(Res.string.validation_passwords_match)
-        UiError.ConfirmPasswordMismatch ->
-            TextSpec(Res.string.validation_confirm_password_mismatch)
+        UiError.ConfirmPasswordMismatch -> TextSpec(Res.string.validation_confirm_password_mismatch)
 
         UiError.ContentBlank -> TextSpec(Res.string.validation_content_blank)
         is UiError.ContentTooLong ->

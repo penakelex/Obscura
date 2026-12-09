@@ -3,8 +3,11 @@ package org.penakelex.obscura.presentation.screens.notes.list.components
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
@@ -17,12 +20,14 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -33,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.ImeAction
@@ -52,6 +58,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.penakelex.obscura.presentation.components.common.ButtonVariant
 import org.penakelex.obscura.presentation.components.common.ObscuraButton
 import org.penakelex.obscura.presentation.screens.notes.list.NotesListUiState
+import org.penakelex.obscura.presentation.theme.ObscuraDimens
 
 @Composable
 fun NotesListTopBar(
@@ -66,6 +73,7 @@ fun NotesListTopBar(
     onDeselectAll: () -> Unit,
     onDeleteSelected: () -> Unit,
     onCancelSelection: () -> Unit,
+    onExpandCorruptedBanner: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when {
@@ -92,6 +100,9 @@ fun NotesListTopBar(
         else -> {
             DefaultTopBar(
                 isSyncing = state.isSyncing,
+                corruptedCount = state.corruptedNoteIds.size,
+                showCorruptedMiniBanner = state.showCorruptedMiniBanner,
+                onExpandCorruptedBanner = onExpandCorruptedBanner,
                 onSearchToggle = onSearchToggle,
                 onSyncClick = onSyncClick,
                 onSettingsClick = onSettingsClick,
@@ -106,6 +117,9 @@ fun NotesListTopBar(
 @Composable
 private fun DefaultTopBar(
     isSyncing: Boolean,
+    corruptedCount: Int,
+    showCorruptedMiniBanner: Boolean,
+    onExpandCorruptedBanner: () -> Unit,
     onSearchToggle: () -> Unit,
     onSyncClick: () -> Unit,
     onSettingsClick: () -> Unit,
@@ -115,7 +129,18 @@ private fun DefaultTopBar(
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     TopAppBar(
-        title = { Text(stringResource(Res.string.notes)) },
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(Res.string.notes))
+                if (showCorruptedMiniBanner) {
+                    Spacer(Modifier.width(ObscuraDimens.Padding.s))
+                    CorruptedNotesMiniBanner(
+                        count = corruptedCount,
+                        onClick = onExpandCorruptedBanner,
+                    )
+                }
+            }
+        },
         modifier = modifier,
         actions = {
             IconButton(onClick = onSearchToggle) {
@@ -189,6 +214,41 @@ private fun DefaultTopBar(
         colors =
             TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
     )
+}
+
+@Composable
+private fun CorruptedNotesMiniBanner(
+    count: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+    ) {
+        Row(
+            modifier =
+                Modifier.padding(
+                    horizontal = ObscuraDimens.Padding.s,
+                    vertical = ObscuraDimens.Padding.xs,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(ObscuraDimens.Padding.xs),
+        ) {
+            Icon(
+                imageVector = Icons.Default.Warning,
+                contentDescription = null,
+                modifier = Modifier.size(ObscuraDimens.Size.iconSmall),
+            )
+            Text(
+                text = "$count",
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
+    }
 }
 
 @Composable

@@ -26,6 +26,7 @@ data class NoteEntity(
     val version: Int = 1,
     val isDeleted: Boolean = false,
     val isLocalOnly: Boolean = false,
+    val isLocalConfirmed: Boolean = false,
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -37,6 +38,7 @@ data class NoteEntity(
         if (version != other.version) return false
         if (isDeleted != other.isDeleted) return false
         if (isLocalOnly != other.isLocalOnly) return false
+        if (isLocalConfirmed != other.isLocalConfirmed) return false
         if (id != other.id) return false
         if (!encryptedData.contentEquals(other.encryptedData)) {
             return false
@@ -52,6 +54,7 @@ data class NoteEntity(
         result = 31 * result + version
         result = 31 * result + isDeleted.hashCode()
         result = 31 * result + isLocalOnly.hashCode()
+        result = 31 * result + isLocalConfirmed.hashCode()
         result = 31 * result + id.hashCode()
         result = 31 * result + encryptedData.contentHashCode()
         result = 31 * result + cipherType.hashCode()

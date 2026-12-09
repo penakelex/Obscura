@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -19,6 +21,8 @@ import androidx.compose.ui.Modifier
 import obscura.app.shared.generated.resources.Res
 import obscura.app.shared.generated.resources.close
 import obscura.app.shared.generated.resources.corrupted_notes_warning
+import obscura.app.shared.generated.resources.delete_corrupted_notes
+import obscura.app.shared.generated.resources.minimize
 import org.jetbrains.compose.resources.stringResource
 import org.penakelex.obscura.presentation.theme.ObscuraDimens
 
@@ -26,6 +30,8 @@ import org.penakelex.obscura.presentation.theme.ObscuraDimens
 fun CorruptedNotesBanner(
     count: Int,
     onDismiss: () -> Unit,
+    onMinimize: () -> Unit,
+    onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -59,6 +65,26 @@ fun CorruptedNotesBanner(
                 Text(
                     text = stringResource(Res.string.corrupted_notes_warning, count),
                     style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            IconButton(
+                onClick = onDelete,
+                modifier = Modifier.size(ObscuraDimens.Size.iconMedium),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Delete,
+                    contentDescription = stringResource(Res.string.delete_corrupted_notes),
+                    modifier = Modifier.size(ObscuraDimens.Size.iconSmall),
+                )
+            }
+            IconButton(
+                onClick = onMinimize,
+                modifier = Modifier.size(ObscuraDimens.Size.iconMedium),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.KeyboardArrowUp,
+                    contentDescription = stringResource(Res.string.minimize),
+                    modifier = Modifier.size(ObscuraDimens.Size.iconSmall),
                 )
             }
             IconButton(

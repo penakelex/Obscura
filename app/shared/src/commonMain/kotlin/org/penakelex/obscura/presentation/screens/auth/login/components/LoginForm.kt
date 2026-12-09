@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,7 +56,6 @@ internal fun LoginForm(
             label = stringResource(Res.string.email),
             placeholder = stringResource(Res.string.email_placeholder),
             errorMessage = state.emailError?.toDisplayString(),
-            enabled = !state.isLoading,
             keyboardType = KeyboardType.Email,
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
@@ -66,18 +66,16 @@ internal fun LoginForm(
             onValueChange = onPasswordChange,
             label = stringResource(Res.string.password),
             errorMessage = state.passwordError?.toDisplayString(),
-            enabled = !state.isLoading,
             isPassword = true,
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
 
         ObscuraTextField(
-            value = state.deviceInfo ?: "",
+            value = state.deviceInfo.orEmpty(),
             onValueChange = onDeviceInfoChange,
             label = stringResource(Res.string.device_info_optional),
             placeholder = stringResource(Res.string.device_info_placeholder),
-            enabled = !state.isLoading,
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -104,10 +102,8 @@ internal fun LoginForm(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            TextButton(
-                onClick = onRegisterClick,
-                enabled = !state.isLoading,
-            ) {
+            Spacer(modifier = Modifier.width(ObscuraDimens.Padding.s))
+            TextButton(onClick = onRegisterClick) {
                 Text(text = stringResource(Res.string.register))
             }
         }

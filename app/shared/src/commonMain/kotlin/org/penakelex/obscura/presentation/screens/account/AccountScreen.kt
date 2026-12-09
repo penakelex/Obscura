@@ -141,11 +141,8 @@ fun AccountScreen(
     }
 
     when {
-        state.isLoading -> {
-            FullScreenLoading()
-        }
-
-        else -> {
+        state.isLoading -> FullScreenLoading()
+        else ->
             AccountScreenContent(
                 state = state,
                 onBackClick = onBackClick,
@@ -155,7 +152,6 @@ fun AccountScreen(
                 onLogoutClick = viewModel::onLogoutClick,
                 onLogoutAllClick = viewModel::onLogoutAllClick,
             )
-        }
     }
 }
 

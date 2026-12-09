@@ -18,7 +18,6 @@ class RegisterUseCase(
     private val authRepository: AuthRepository,
     private val cryptoProvider: CryptoProvider,
     private val keyDeriver: KeyDeriver,
-    private val migrateGuestNotesUseCase: MigrateGuestNotesUseCase,
     private val accountKeyStorage: AccountKeyStorage,
     private val guestCryptoManager: GuestCryptoManager,
 ) {
@@ -32,12 +31,6 @@ class RegisterUseCase(
         validateInput(email, password, deviceInfo)
 
         val normalizedEmail = email.trim().lowercase()
-
-        val guestDecryption = migrateGuestNotesUseCase.decryptGuestNotes()
-
-        if (guestDecryption.notes.isNotEmpty()) {
-            logger.d { "Found ${guestDecryption.notes.size} guest note(s) to migrate" }
-        }
 
         val salt = keyDeriver.generateSalt()
         val derived = keyDeriver.deriveKey(password, salt).toDerivedKeys()
@@ -61,7 +54,6 @@ class RegisterUseCase(
         )
 
         accountKeyStorage.saveMasterKey(derived.masterKey)
-        migrateGuestNotes(guestDecryption)
 
         logger.i { "User registered: $normalizedEmail" }
     }
@@ -100,17 +92,6 @@ class RegisterUseCase(
             cryptoProvider.reset()
             guestCryptoManager.initializeGuestMode()
             throw e
-        }
-    }
-
-    private suspend fun migrateGuestNotes(
-        guestDecryption: MigrateGuestNotesUseCase.GuestDecryptionResult,
-    ) {
-        if (guestDecryption.notes.isNotEmpty() || guestDecryption.failedCount > 0) {
-            migrateGuestNotesUseCase.reEncryptAndSave(
-                notes = guestDecryption.notes,
-                decryptionFailedCount = guestDecryption.failedCount,
-            )
         }
     }
 

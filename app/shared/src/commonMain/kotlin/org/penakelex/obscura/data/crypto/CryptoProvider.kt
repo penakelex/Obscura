@@ -8,8 +8,14 @@ const val CRYPTO_LOG_TAG = "CryptoProvider"
 expect class CryptoProvider {
     val isInitialized: Boolean
     val initializationState: StateFlow<Boolean>
+    val isDeviceKeyInitialized: Boolean
 
     fun initialize(
+        masterKey: ByteArray,
+        encryptedKeysetJson: String?,
+    ): String
+
+    fun initializeDeviceKey(
         masterKey: ByteArray,
         encryptedKeysetJson: String?,
     ): String
@@ -20,6 +26,16 @@ expect class CryptoProvider {
     ): ByteArray
 
     fun decrypt(
+        ciphertext: ByteArray,
+        cipherType: CipherType,
+    ): ByteArray
+
+    fun encryptWithDeviceKey(
+        plaintext: ByteArray,
+        cipherType: CipherType,
+    ): ByteArray
+
+    fun decryptWithDeviceKey(
         ciphertext: ByteArray,
         cipherType: CipherType,
     ): ByteArray

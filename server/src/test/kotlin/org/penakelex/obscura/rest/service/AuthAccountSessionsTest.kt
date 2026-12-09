@@ -24,14 +24,10 @@ import org.penakelex.obscura.setupTestApp
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 class AuthAccountSessionsTest {
     private val mockKeyset =
-        KeysetData(
-            salt = "c2FsdA==",
-            encryptedKeyset = "ZW5jcnlwdGVkX2tleXNldA==",
-        )
+        KeysetData(salt = "c2FsdA==", encryptedKeyset = "ZW5jcnlwdGVkX2tleXNldA==")
 
     @AfterTest
     fun tearDown() {
@@ -67,28 +63,16 @@ class AuthAccountSessionsTest {
                     client.delete("/api/auth/account") {
                         header(HttpHeaders.Authorization, "Bearer $token")
                         contentType(ContentType.Application.Json)
-                        setBody(
-                            DeleteAccountRequest(
-                                currentAuthHash = password,
-                            ),
-                        )
+                        setBody(DeleteAccountRequest(currentAuthHash = password))
                     }
                 assertEquals(HttpStatusCode.OK, deleteResp.status)
 
                 val loginAfterDelete =
                     client.post("/api/auth/login") {
                         contentType(ContentType.Application.Json)
-                        setBody(
-                            AuthRequest(
-                                email,
-                                authHash = password,
-                            ),
-                        )
+                        setBody(AuthRequest(email, authHash = password))
                     }
-                assertEquals(
-                    HttpStatusCode.Unauthorized,
-                    loginAfterDelete.status,
-                )
+                assertEquals(HttpStatusCode.Unauthorized, loginAfterDelete.status)
             }
         }
 
@@ -122,15 +106,9 @@ class AuthAccountSessionsTest {
                         contentType(ContentType.Application.Json)
                         setBody(DeleteAccountRequest(currentAuthHash = "WrongPassword1"))
                     }
-                assertEquals(
-                    HttpStatusCode.Unauthorized,
-                    deleteResponse.status,
-                )
+                assertEquals(HttpStatusCode.Unauthorized, deleteResponse.status)
                 val error = deleteResponse.body<ErrorResponse>()
-                assertEquals(
-                    ErrorCodes.Account.INVALID_CURRENT_PASSWORD,
-                    error.code,
-                )
+                assertEquals(ErrorCodes.Account.INVALID_CURRENT_PASSWORD, error.code)
             }
         }
 
@@ -170,12 +148,9 @@ class AuthAccountSessionsTest {
                     }
                 assertEquals(HttpStatusCode.OK, sessionsResponse.status)
                 val body = sessionsResponse.body<SessionsListResponse>()
-                assertEquals(1, body.totalCount)
-                assertTrue(body.sessions.first().isCurrent)
-                assertEquals(
-                    "TestDevice",
-                    body.sessions.first().deviceInfo,
-                )
+                assertEquals(2, body.totalCount)
+                val current = body.sessions.first { it.isCurrent }
+                assertEquals("TestDevice", current.deviceInfo)
             }
         }
 
@@ -225,16 +200,12 @@ class AuthAccountSessionsTest {
                     client.get("/api/auth/sessions") {
                         header(HttpHeaders.Authorization, "Bearer $token1")
                     }
-                val sessions =
-                    sessionsResponse.body<SessionsListResponse>().sessions
+                val sessions = sessionsResponse.body<SessionsListResponse>().sessions
                 val otherSessionId = sessions.first { !it.isCurrent }.id
 
                 val revokeResponse =
                     client.delete("/api/auth/sessions/$otherSessionId") {
-                        header(
-                            HttpHeaders.Authorization,
-                            "Bearer $token1",
-                        )
+                        header(HttpHeaders.Authorization, "Bearer $token1")
                     }
                 assertEquals(HttpStatusCode.OK, revokeResponse.status)
 
@@ -242,10 +213,7 @@ class AuthAccountSessionsTest {
                     client.get("/api/auth/me") {
                         header(HttpHeaders.Authorization, "Bearer $token2")
                     }
-                assertEquals(
-                    HttpStatusCode.Unauthorized,
-                    meResponse.status,
-                )
+                assertEquals(HttpStatusCode.Unauthorized, meResponse.status)
             }
         }
 
@@ -269,12 +237,7 @@ class AuthAccountSessionsTest {
                 val loginResponse =
                     client.post("/api/auth/login") {
                         contentType(ContentType.Application.Json)
-                        setBody(
-                            AuthRequest(
-                                email,
-                                authHash = "SecurePass123",
-                            ),
-                        )
+                        setBody(AuthRequest(email, authHash = "SecurePass123"))
                     }
                 val token = loginResponse.body<SessionResponse>().token
 
@@ -293,15 +256,9 @@ class AuthAccountSessionsTest {
                     client.delete("/api/auth/sessions/$currentId") {
                         header(HttpHeaders.Authorization, "Bearer $token")
                     }
-                assertEquals(
-                    HttpStatusCode.BadRequest,
-                    revokeResponse.status,
-                )
+                assertEquals(HttpStatusCode.BadRequest, revokeResponse.status)
                 val error = revokeResponse.body<ErrorResponse>()
-                assertEquals(
-                    ErrorCodes.Validation.CANNOT_REVOKE_CURRENT_SESSION,
-                    error.code,
-                )
+                assertEquals(ErrorCodes.Validation.CANNOT_REVOKE_CURRENT_SESSION, error.code)
             }
         }
 }

@@ -71,13 +71,8 @@ class NotesGatewayImpl(
 
     private fun mapApiException(e: ApiException): SyncException =
         when (e) {
-            is ApiException.Unauthorized -> {
-                SyncException.Unauthenticated(e)
-            }
-
-            is ApiException.Network -> {
-                SyncException.ServerUnavailable(e.cause ?: e)
-            }
+            is ApiException.Unauthorized -> SyncException.Unauthenticated(e)
+            is ApiException.Network -> SyncException.ServerUnavailable(e.cause ?: e)
 
             is ApiException.Server -> {
                 when (e.statusCode) {
@@ -86,13 +81,9 @@ class NotesGatewayImpl(
                 }
             }
 
-            is ApiException.BadRequest -> {
-                SyncException.InvalidPayload(e)
-            }
-
-            is ApiException.Conflict, is ApiException.NotFound, is ApiException.Unknown -> {
+            is ApiException.BadRequest -> SyncException.InvalidPayload(e)
+            is ApiException.Conflict, is ApiException.NotFound, is ApiException.Unknown ->
                 SyncException.Unknown(e)
-            }
         }
 
     private fun SyncableNote.toNoteChange(): NoteChange =

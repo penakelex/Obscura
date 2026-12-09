@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import org.penakelex.obscura.domain.exception.AuthException
 import org.penakelex.obscura.domain.exception.ValidationException
 import org.penakelex.obscura.domain.usecase.auth.authentication.LoginUseCase
+import org.penakelex.obscura.domain.validation.ValidationFields
 import org.penakelex.obscura.presentation.navigation.NavRoute
 import org.penakelex.obscura.presentation.navigation.Navigator
 import org.penakelex.obscura.presentation.util.error.UiErrorMapper
@@ -34,15 +35,11 @@ class LoginViewModel(
     }
 
     fun onPasswordChange(password: String) {
-        _uiState.update {
-            it.copy(password = password, passwordError = null)
-        }
+        _uiState.update { it.copy(password = password, passwordError = null) }
     }
 
     fun onDeviceInfoChange(deviceInfo: String) {
-        _uiState.update {
-            it.copy(deviceInfo = deviceInfo.takeIf { d -> d.isNotBlank() })
-        }
+        _uiState.update { it.copy(deviceInfo = deviceInfo.takeIf { d -> d.isNotBlank() }) }
     }
 
     fun login() {
@@ -80,17 +77,12 @@ class LoginViewModel(
     }
 
     fun onBackClick() {
-        navigator.navigate(NavRoute.Main.NotesList) {
-            popUpTo(NavRoute.Auth.Register) { inclusive = true }
-            launchSingleTop = true
-        }
+        navigator.navigateBack()
     }
 
     private fun handleValidationErrors(e: ValidationException) {
-        val emailError = UiErrorMapper.mapForField(e, "email")
-        val passwordError = UiErrorMapper.mapForField(e, "password")
-        _uiState.update {
-            it.copy(emailError = emailError, passwordError = passwordError)
-        }
+        val emailError = UiErrorMapper.mapForField(e, ValidationFields.EMAIL)
+        val passwordError = UiErrorMapper.mapForField(e, ValidationFields.PASSWORD)
+        _uiState.update { it.copy(emailError = emailError, passwordError = passwordError) }
     }
 }

@@ -18,6 +18,7 @@ import io.grpc.testing.GrpcCleanupRule
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.SchemaUtils
@@ -60,8 +61,7 @@ class NotesSyncServiceTest {
     private lateinit var channel: ManagedChannel
     private lateinit var sessionRepository: SessionRepository
     private lateinit var noteRepository: NoteRepository
-    private val testUserId: Uuid =
-        Uuid.parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
+    private val testUserId: Uuid = Uuid.parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
     private var rawToken: String = ""
 
     @Before
@@ -85,14 +85,10 @@ class NotesSyncServiceTest {
 
         val serverConfig = ServerConfig()
 
-        sessionRepository =
-            SessionRepository(serverConfig.security.session)
+        sessionRepository = SessionRepository(serverConfig.security.session)
         noteRepository = NoteRepository(serverConfig.validation)
 
-        val session =
-            kotlinx.coroutines.runBlocking {
-                sessionRepository.create(testUserId, "test-device")
-            }
+        val session = runBlocking { sessionRepository.create(testUserId, "test-device") }
         rawToken = session.rawToken
 
         val serverName = InProcessServerBuilder.generateName()
@@ -108,12 +104,8 @@ class NotesSyncServiceTest {
             InProcessServerBuilder
                 .forName(serverName)
                 .directExecutor()
-                .addService(
-                    ServerInterceptors.intercept(
-                        syncService,
-                        authInterceptor,
-                    ),
-                ).build()
+                .addService(ServerInterceptors.intercept(syncService, authInterceptor))
+                .build()
                 .start(),
         )
 
@@ -128,22 +120,14 @@ class NotesSyncServiceTest {
 
     @After
     fun tearDown() {
-        transaction {
-            SchemaUtils.drop(Notes, Sessions, Users)
-        }
+        transaction { SchemaUtils.drop(Notes, Sessions, Users) }
     }
 
     private fun createAuthenticatedStub(
         token: String = rawToken,
     ): SecureNotesSyncGrpcKt.SecureNotesSyncCoroutineStub {
-        val interceptedChannel =
-            ClientInterceptors.intercept(
-                channel,
-                bearerInterceptor(token),
-            )
-        return SecureNotesSyncGrpcKt.SecureNotesSyncCoroutineStub(
-            interceptedChannel,
-        )
+        val interceptedChannel = ClientInterceptors.intercept(channel, bearerInterceptor(token))
+        return SecureNotesSyncGrpcKt.SecureNotesSyncCoroutineStub(interceptedChannel)
     }
 
     private fun bearerInterceptor(token: String): io.grpc.ClientInterceptor =
@@ -154,17 +138,13 @@ class NotesSyncServiceTest {
                 next: Channel,
             ): ClientCall<ReqT, RespT> {
                 val call = next.newCall(method, callOptions)
-                return object : ForwardingClientCall
-                    .SimpleForwardingClientCall<ReqT, RespT>(call) {
+                return object : ForwardingClientCall.SimpleForwardingClientCall<ReqT, RespT>(call) {
                     override fun start(
                         responseListener: Listener<RespT>,
                         headers: Metadata,
                     ) {
                         headers.put(
-                            Metadata.Key.of(
-                                "authorization",
-                                Metadata.ASCII_STRING_MARSHALLER,
-                            ),
+                            Metadata.Key.of("authorization", Metadata.ASCII_STRING_MARSHALLER),
                             "Bearer $token",
                         )
                         super.start(responseListener, headers)
@@ -177,10 +157,7 @@ class NotesSyncServiceTest {
         stub: SecureNotesSyncGrpcKt.SecureNotesSyncCoroutineStub,
         payloads: List<ClientSyncPayload>,
     ): List<ServerSyncPayload> {
-        val requestFlow: Flow<ClientSyncPayload> =
-            flow {
-                payloads.forEach { emit(it) }
-            }
+        val requestFlow: Flow<ClientSyncPayload> = flow { payloads.forEach { emit(it) } }
         return stub.syncNotes(requestFlow).toList()
     }
 
@@ -213,18 +190,12 @@ class NotesSyncServiceTest {
     @Test
     fun `missing auth header returns UNAUTHENTICATED`() =
         runTest {
-            val unauthStub =
-                SecureNotesSyncGrpcKt.SecureNotesSyncCoroutineStub(
-                    channel,
-                )
+            val unauthStub = SecureNotesSyncGrpcKt.SecureNotesSyncCoroutineStub(channel)
             val exception =
                 assertFailsWith<StatusException> {
                     syncFlow(unauthStub, listOf(payload()))
                 }
-            assertEquals(
-                Status.Code.UNAUTHENTICATED,
-                exception.status.code,
-            )
+            assertEquals(Status.Code.UNAUTHENTICATED, exception.status.code)
         }
 
     @Test
@@ -232,13 +203,8 @@ class NotesSyncServiceTest {
         runTest {
             val badStub = createAuthenticatedStub("invalid_token_hex")
             val exception =
-                assertFailsWith<StatusException> {
-                    syncFlow(badStub, listOf(payload()))
-                }
-            assertEquals(
-                Status.Code.UNAUTHENTICATED,
-                exception.status.code,
-            )
+                assertFailsWith<StatusException> { syncFlow(badStub, listOf(payload())) }
+            assertEquals(Status.Code.UNAUTHENTICATED, exception.status.code)
         }
 
     @Test
@@ -248,13 +214,8 @@ class NotesSyncServiceTest {
 
             val stub = createAuthenticatedStub()
             val exception =
-                assertFailsWith<StatusException> {
-                    syncFlow(stub, listOf(payload()))
-                }
-            assertEquals(
-                Status.Code.UNAUTHENTICATED,
-                exception.status.code,
-            )
+                assertFailsWith<StatusException> { syncFlow(stub, listOf(payload())) }
+            assertEquals(Status.Code.UNAUTHENTICATED, exception.status.code)
         }
 
     @Test
@@ -276,8 +237,7 @@ class NotesSyncServiceTest {
             val noteId = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
             val note = noteProto(noteId, "secret-data", updatedAt = 1000L)
 
-            val responses =
-                syncFlow(stub, listOf(payload(changes = listOf(note))))
+            val responses = syncFlow(stub, listOf(payload(changes = listOf(note))))
 
             assertEquals(1, responses.size)
             assertEquals(SyncStatus.SUCCESS, responses[0].status)
@@ -289,38 +249,19 @@ class NotesSyncServiceTest {
         runTest {
             val stub = createAuthenticatedStub()
             val note1 =
-                noteProto(
-                    "11111111-1111-1111-1111-111111111111",
-                    "data-1",
-                    updatedAt = 1000L,
-                )
+                noteProto("11111111-1111-1111-1111-111111111111", "data-1", updatedAt = 1000L)
             val note2 =
-                noteProto(
-                    "22222222-2222-2222-2222-222222222222",
-                    "data-2",
-                    updatedAt = 2000L,
-                )
+                noteProto("22222222-2222-2222-2222-222222222222", "data-2", updatedAt = 2000L)
 
-            syncFlow(
-                stub,
-                listOf(payload(changes = listOf(note1, note2))),
-            )
+            val firstResponses = syncFlow(stub, listOf(payload(changes = listOf(note1, note2))))
+            val firstSyncTimestamp = firstResponses[0].newSyncTimestamp
 
             val note3 =
-                noteProto(
-                    "33333333-3333-3333-3333-333333333333",
-                    "data-3",
-                    updatedAt = 3000L,
-                )
+                noteProto("33333333-3333-3333-3333-333333333333", "data-3", updatedAt = 3000L)
             val responses =
                 syncFlow(
                     stub,
-                    listOf(
-                        payload(
-                            changes = listOf(note3),
-                            lastSync = 2500L,
-                        ),
-                    ),
+                    listOf(payload(changes = listOf(note3), lastSync = firstSyncTimestamp)),
                 )
 
             assertEquals(1, responses.size)
@@ -335,38 +276,17 @@ class NotesSyncServiceTest {
             val stub = createAuthenticatedStub()
             val noteId = "cccccccc-cccc-cccc-cccc-cccccccccccc"
 
-            val serverNote =
-                noteProto(noteId, "server-data", updatedAt = 5000L)
-            syncFlow(
-                stub,
-                listOf(payload(changes = listOf(serverNote))),
-            )
+            val serverNote = noteProto(noteId, "server-data", updatedAt = 5000L)
+            syncFlow(stub, listOf(payload(changes = listOf(serverNote))))
 
-            val olderClientNote =
-                noteProto(
-                    noteId,
-                    "client-data",
-                    updatedAt = 3000L,
-                )
-            syncFlow(
-                stub,
-                listOf(
-                    payload(
-                        changes = listOf(olderClientNote),
-                        lastSync = 6000L,
-                    ),
-                ),
-            )
+            val olderClientNote = noteProto(noteId, "client-data", updatedAt = 3000L)
+            syncFlow(stub, listOf(payload(changes = listOf(olderClientNote), lastSync = 6000L)))
 
             val delta = syncFlow(stub, listOf(payload(lastSync = 0L)))
-            val stored =
-                delta[0].serverChangesList.first { it.id == noteId }
+            val stored = delta[0].serverChangesList.first { it.id == noteId }
 
             assertEquals(5000L, stored.updatedAt)
-            assertEquals(
-                "server-data",
-                stored.encryptedData.toStringUtf8(),
-            )
+            assertEquals("server-data", stored.encryptedData.toStringUtf8())
         }
 
     @Test
@@ -375,38 +295,17 @@ class NotesSyncServiceTest {
             val stub = createAuthenticatedStub()
             val noteId = "dddddddd-dddd-dddd-dddd-dddddddddddd"
 
-            val serverNote =
-                noteProto(noteId, "server-data", updatedAt = 1000L)
-            syncFlow(
-                stub,
-                listOf(payload(changes = listOf(serverNote))),
-            )
+            val serverNote = noteProto(noteId, "server-data", updatedAt = 1000L)
+            syncFlow(stub, listOf(payload(changes = listOf(serverNote))))
 
-            val newerClientNote =
-                noteProto(
-                    noteId,
-                    "client-data",
-                    updatedAt = 5000L,
-                )
-            syncFlow(
-                stub,
-                listOf(
-                    payload(
-                        changes = listOf(newerClientNote),
-                        lastSync = 6000L,
-                    ),
-                ),
-            )
+            val newerClientNote = noteProto(noteId, "client-data", updatedAt = 5000L)
+            syncFlow(stub, listOf(payload(changes = listOf(newerClientNote), lastSync = 6000L)))
 
             val delta = syncFlow(stub, listOf(payload(lastSync = 0L)))
-            val stored =
-                delta[0].serverChangesList.first { it.id == noteId }
+            val stored = delta[0].serverChangesList.first { it.id == noteId }
 
             assertEquals(5000L, stored.updatedAt)
-            assertEquals(
-                "client-data",
-                stored.encryptedData.toStringUtf8(),
-            )
+            assertEquals("client-data", stored.encryptedData.toStringUtf8())
         }
 
     @Test
@@ -415,35 +314,14 @@ class NotesSyncServiceTest {
             val stub = createAuthenticatedStub()
             val noteId = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"
 
-            val note =
-                noteProto(
-                    noteId,
-                    "data",
-                    updatedAt = 1000L,
-                    isDeleted = false,
-                )
+            val note = noteProto(noteId, "data", updatedAt = 1000L, isDeleted = false)
             syncFlow(stub, listOf(payload(changes = listOf(note))))
 
-            val deleted =
-                noteProto(
-                    noteId,
-                    "data",
-                    updatedAt = 2000L,
-                    isDeleted = true,
-                )
-            syncFlow(
-                stub,
-                listOf(
-                    payload(
-                        changes = listOf(deleted),
-                        lastSync = 1500L,
-                    ),
-                ),
-            )
+            val deleted = noteProto(noteId, "data", updatedAt = 2000L, isDeleted = true)
+            syncFlow(stub, listOf(payload(changes = listOf(deleted), lastSync = 1500L)))
 
             val delta = syncFlow(stub, listOf(payload(lastSync = 0L)))
-            val stored =
-                delta[0].serverChangesList.first { it.id == noteId }
+            val stored = delta[0].serverChangesList.first { it.id == noteId }
 
             assertTrue(stored.isDeleted)
         }
@@ -453,31 +331,18 @@ class NotesSyncServiceTest {
         runTest {
             val stub = createAuthenticatedStub()
             val note1 =
-                noteProto(
-                    "f1f1f1f1-f1f1-f1f1-f1f1-f1f1f1f1f1f1",
-                    "data-1",
-                    updatedAt = 1000L,
-                )
+                noteProto("f1f1f1f1-f1f1-f1f1-f1f1-f1f1f1f1f1f1", "data-1", updatedAt = 1000L)
             val note2 =
-                noteProto(
-                    "f2f2f2f2-f2f2-f2f2-f2f2-f2f2f2f2f2f2",
-                    "data-2",
-                    updatedAt = 2000L,
-                )
+                noteProto("f2f2f2f2-f2f2-f2f2-f2f2-f2f2f2f2f2f2", "data-2", updatedAt = 2000L)
 
             val responses =
                 syncFlow(
                     stub,
-                    listOf(
-                        payload(changes = listOf(note1)),
-                        payload(changes = listOf(note2)),
-                    ),
+                    listOf(payload(changes = listOf(note1)), payload(changes = listOf(note2))),
                 )
 
             assertEquals(2, responses.size)
-            assertTrue(
-                responses.all { it.status == SyncStatus.SUCCESS },
-            )
+            assertTrue(responses.all { it.status == SyncStatus.SUCCESS })
         }
 
     @Test
@@ -493,11 +358,7 @@ class NotesSyncServiceTest {
                     )
                 }
 
-            val responses =
-                syncFlow(
-                    stub,
-                    listOf(payload(changes = oversizedChanges)),
-                )
+            val responses = syncFlow(stub, listOf(payload(changes = oversizedChanges)))
 
             assertEquals(1, responses.size)
             assertEquals(SyncStatus.PARTIAL, responses[0].status)
@@ -509,15 +370,10 @@ class NotesSyncServiceTest {
             val stub1 = createAuthenticatedStub()
 
             val note =
-                noteProto(
-                    "abababab-abab-abab-abab-abababababab",
-                    "secret",
-                    updatedAt = 1000L,
-                )
+                noteProto("abababab-abab-abab-abab-abababababab", "secret", updatedAt = 1000L)
             syncFlow(stub1, listOf(payload(changes = listOf(note))))
 
-            val otherUserId =
-                Uuid.parse("99999999-9999-9999-9999-999999999999")
+            val otherUserId = Uuid.parse("99999999-9999-9999-9999-999999999999")
             transaction {
                 exec(
                     """
@@ -526,8 +382,7 @@ class NotesSyncServiceTest {
                     """.trimIndent(),
                 )
             }
-            val otherSession =
-                sessionRepository.create(otherUserId, "other-device")
+            val otherSession = sessionRepository.create(otherUserId, "other-device")
 
             val stub2 = createAuthenticatedStub(otherSession.rawToken)
             val otherResponses = syncFlow(stub2, listOf(payload()))

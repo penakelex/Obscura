@@ -14,7 +14,7 @@ import org.penakelex.obscura.data.remote.config.NetworkConfig
 
 fun createHttpClient(): HttpClient =
     HttpClient(OkHttp) {
-        expectSuccess = true
+        expectSuccess = false
 
         engine {
             config {

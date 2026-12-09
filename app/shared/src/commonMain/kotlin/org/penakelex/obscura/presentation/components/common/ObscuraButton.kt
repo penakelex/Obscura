@@ -103,6 +103,7 @@ private fun PrimaryButton(
         modifier = modifier,
         enabled = enabled,
         shape = MaterialTheme.shapes.medium,
+        elevation = null,
         contentPadding = PaddingValues(horizontal = ObscuraDimens.Padding.l),
     ) {
         ButtonContent(
@@ -129,6 +130,7 @@ private fun SecondaryButton(
         modifier = modifier,
         enabled = enabled,
         shape = MaterialTheme.shapes.medium,
+        elevation = null,
         contentPadding = PaddingValues(horizontal = ObscuraDimens.Padding.l),
     ) {
         ButtonContent(
@@ -180,6 +182,7 @@ private fun DestructiveButton(
         modifier = modifier,
         enabled = enabled,
         shape = MaterialTheme.shapes.medium,
+        elevation = null,
         colors =
             ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.error,

@@ -12,6 +12,8 @@ data class NoteEditorUiState(
     val hasUnsavedChanges: Boolean = false,
     val contentError: UiError? = null,
     val isDecryptionFailed: Boolean = false,
+    val isLocalOnly: Boolean = false,
+    val isLoggedIn: Boolean = false,
 ) {
     val isEditMode: Boolean get() = noteId != null
     val isSaveEnabled: Boolean
@@ -21,4 +23,11 @@ data class NoteEditorUiState(
                 content.isNotBlank() &&
                 contentError == null &&
                 !isDecryptionFailed
+    val isLocalToggleEnabled: Boolean
+        get() =
+            isLoggedIn &&
+                !isLoading &&
+                !isSaving &&
+                !isDecryptionFailed &&
+                (noteId == null || !hasUnsavedChanges)
 }

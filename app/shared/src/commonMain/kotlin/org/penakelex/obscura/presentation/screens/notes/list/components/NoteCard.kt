@@ -44,6 +44,7 @@ import org.penakelex.obscura.domain.model.note.Note
 import org.penakelex.obscura.presentation.theme.ObscuraDimens
 import org.penakelex.obscura.presentation.util.content.NoteContentParser
 import org.penakelex.obscura.presentation.util.date.DateFormatter
+import org.penakelex.obscura.presentation.util.date.rememberMinuteTicker
 import org.penakelex.obscura.presentation.util.date.toDisplayString
 
 @Composable
@@ -61,7 +62,8 @@ fun NoteCard(
         remember(note.content, title) {
             NoteContentParser.extractPreview(content = note.content, titleToExclude = title)
         }
-    val dateLabel = remember(note.updatedAt) { DateFormatter.formatRelative(note.updatedAt) }
+    val now = rememberMinuteTicker()
+    val dateLabel = remember(note.updatedAt, now) { DateFormatter.formatRelative(note.updatedAt) }
 
     val containerColor by animateColorAsState(
         targetValue =
@@ -74,13 +76,7 @@ fun NoteCard(
     )
 
     Card(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .combinedClickable(
-                    onClick = onClick,
-                    onLongClick = onLongClick,
-                ),
+        modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = containerColor),
         shape = MaterialTheme.shapes.medium,
         elevation =
@@ -97,7 +93,10 @@ fun NoteCard(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(ObscuraDimens.Padding.m),
+                    .combinedClickable(
+                        onClick = onClick,
+                        onLongClick = onLongClick,
+                    ).padding(ObscuraDimens.Padding.m),
             verticalAlignment = Alignment.Top,
         ) {
             AnimatedVisibility(visible = isSelectionMode) {
@@ -111,11 +110,7 @@ fun NoteCard(
                 ) {
                     Icon(
                         imageVector =
-                            if (isSelected) {
-                                Icons.Filled.CheckCircle
-                            } else {
-                                Icons.Outlined.Circle
-                            },
+                            if (isSelected) Icons.Filled.CheckCircle else Icons.Outlined.Circle,
                         contentDescription = null,
                         tint =
                             if (isSelected) {

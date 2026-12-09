@@ -19,12 +19,12 @@ class LogoutAllUseCase(
     suspend operator fun invoke(): Int {
         val revokedCount = authRepository.logoutAll()
         accountKeyStorage.clear()
-        noteRepository.clearAll()
+        noteRepository.clearAllNonLocal()
         settingsGateway.setLastSyncTimestamp(0L)
         guestCryptoManager.initializeGuestMode()
         logger.i {
             "Logged out from all devices ($revokedCount revoked), " +
-                "local notes cleared, guest mode re-initialized"
+                "synced notes cleared, local notes kept, guest mode re-initialized"
         }
         return revokedCount
     }

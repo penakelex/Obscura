@@ -33,6 +33,7 @@ fun CipherTypeSelector(
             FilterChip(
                 selected = selectedCipher == cipher,
                 onClick = { onCipherSelected(cipher) },
+                elevation = null,
                 label = {
                     Text(
                         text =

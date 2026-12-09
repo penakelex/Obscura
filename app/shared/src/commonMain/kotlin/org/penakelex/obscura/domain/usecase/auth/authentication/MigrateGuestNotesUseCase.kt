@@ -2,7 +2,6 @@ package org.penakelex.obscura.domain.usecase.auth.authentication
 
 import co.touchlab.kermit.Logger
 import org.penakelex.obscura.data.crypto.CryptoProvider
-import org.penakelex.obscura.data.crypto.GuestCryptoManager
 import org.penakelex.obscura.data.local.dao.NoteDao
 import org.penakelex.obscura.data.local.entity.NoteEntity
 import org.penakelex.obscura.domain.model.common.CipherType
@@ -13,7 +12,6 @@ import kotlin.time.Instant
 class MigrateGuestNotesUseCase(
     private val noteDao: NoteDao,
     private val cryptoProvider: CryptoProvider,
-    private val guestCryptoManager: GuestCryptoManager,
 ) {
     private val logger = Logger.withTag("MigrateGuestNotes")
 
@@ -27,8 +25,23 @@ class MigrateGuestNotesUseCase(
         val failedCount: Int,
     )
 
-    suspend fun decryptGuestNotes(): GuestDecryptionResult {
-        val guestNotes = noteDao.getLocalOnlyNotes()
+    suspend fun pendingCount(): Int = noteDao.getUnconfirmedLocalCount()
+
+    suspend fun confirmAsLocal() {
+        noteDao.confirmAllLocalNotes()
+        logger.i { "Guest notes kept as local-only (confirmed)" }
+    }
+
+    suspend fun migrateAll(): MigrationResult {
+        val decryption = decryptGuestNotes()
+        return reEncryptAndSave(
+            notes = decryption.notes,
+            decryptionFailedCount = decryption.failedCount,
+        )
+    }
+
+    private suspend fun decryptGuestNotes(): GuestDecryptionResult {
+        val guestNotes = noteDao.getUnconfirmedLocalNotes()
 
         if (guestNotes.isEmpty()) {
             return GuestDecryptionResult(emptyList(), 0)
@@ -39,7 +52,8 @@ class MigrateGuestNotesUseCase(
         val decrypted =
             guestNotes.mapNotNull { entity ->
                 try {
-                    val plaintext = cryptoProvider.decrypt(entity.encryptedData, entity.cipherType)
+                    val plaintext =
+                        cryptoProvider.decryptWithDeviceKey(entity.encryptedData, entity.cipherType)
                     DecryptedGuestNote(
                         id = entity.id,
                         plaintext = plaintext,
@@ -54,7 +68,7 @@ class MigrateGuestNotesUseCase(
         return GuestDecryptionResult(decrypted, failed)
     }
 
-    suspend fun reEncryptAndSave(
+    private suspend fun reEncryptAndSave(
         notes: List<DecryptedGuestNote>,
         decryptionFailedCount: Int = 0,
     ): MigrationResult {
@@ -70,12 +84,10 @@ class MigrateGuestNotesUseCase(
             }
         }
 
-        if (failed == 0) {
-            guestCryptoManager.clearGuestMode()
-        } else {
+        if (failed > 0) {
             logger.w {
-                "Migration finished with $failed failure(s) — guest key is kept, " +
-                    "affected notes stay local-only and encrypted with it"
+                "Migration finished with $failed failure(s) — affected notes " +
+                    "stay local-only and encrypted with the device key"
             }
         }
 
@@ -100,6 +112,7 @@ class MigrateGuestNotesUseCase(
                     version = 1,
                     isDeleted = false,
                     isLocalOnly = false,
+                    isLocalConfirmed = false,
                 ),
             )
             true

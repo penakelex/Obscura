@@ -34,12 +34,8 @@ class GrpcAuthInterceptorTest {
         MethodDescriptor
             .newBuilder<String, String>()
             .setType(MethodDescriptor.MethodType.UNARY)
-            .setFullMethodName(
-                MethodDescriptor.generateFullMethodName(
-                    "test.TestService",
-                    "Ping",
-                ),
-            ).setRequestMarshaller(StringMarshaller)
+            .setFullMethodName(MethodDescriptor.generateFullMethodName("test.TestService", "Ping"))
+            .setRequestMarshaller(StringMarshaller)
             .setResponseMarshaller(StringMarshaller)
             .build()
 
@@ -48,12 +44,9 @@ class GrpcAuthInterceptorTest {
             .builder("test.TestService")
             .addMethod(pingMethod) { call, _ ->
                 call.request(1)
-                object :
-                    ServerCall.Listener<String>() {
+                object : ServerCall.Listener<String>() {
                     override fun onHalfClose() {
-                        val token =
-                            GrpcContext.RAW_TOKEN_KEY.get()
-                                ?: "<none>"
+                        val token = GrpcContext.RAW_TOKEN_KEY.get() ?: "<none>"
                         call.sendHeaders(Metadata())
                         call.sendMessage(token)
                         call.close(Status.OK, Metadata())
@@ -67,12 +60,8 @@ class GrpcAuthInterceptorTest {
             InProcessServerBuilder
                 .forName(serverName)
                 .directExecutor()
-                .addService(
-                    ServerInterceptors.intercept(
-                        testService,
-                        interceptor,
-                    ),
-                ).build()
+                .addService(ServerInterceptors.intercept(testService, interceptor))
+                .build()
                 .start(),
         )
         return grpcCleanup.register(
@@ -98,20 +87,14 @@ class GrpcAuthInterceptorTest {
                     "",
                 )
             }
-        assertEquals(
-            Status.Code.UNAUTHENTICATED,
-            exception.status.code,
-        )
+        assertEquals(Status.Code.UNAUTHENTICATED, exception.status.code)
     }
 
     @Test
     fun `invalid bearer format returns UNAUTHENTICATED`() {
         val channel = startServer()
         val intercepted =
-            ClientInterceptors.intercept(
-                channel,
-                bearerInterceptor("Basic some-token"),
-            )
+            ClientInterceptors.intercept(channel, bearerInterceptor("Basic some-token"))
         val exception =
             assertFailsWith<StatusRuntimeException> {
                 ClientCalls.blockingUnaryCall(
@@ -121,20 +104,13 @@ class GrpcAuthInterceptorTest {
                     "",
                 )
             }
-        assertEquals(
-            Status.Code.UNAUTHENTICATED,
-            exception.status.code,
-        )
+        assertEquals(Status.Code.UNAUTHENTICATED, exception.status.code)
     }
 
     @Test
     fun `empty token after bearer returns UNAUTHENTICATED`() {
         val channel = startServer()
-        val intercepted =
-            ClientInterceptors.intercept(
-                channel,
-                bearerInterceptor("Bearer   "),
-            )
+        val intercepted = ClientInterceptors.intercept(channel, bearerInterceptor("Bearer   "))
         val exception =
             assertFailsWith<StatusRuntimeException> {
                 ClientCalls.blockingUnaryCall(
@@ -144,20 +120,14 @@ class GrpcAuthInterceptorTest {
                     "",
                 )
             }
-        assertEquals(
-            Status.Code.UNAUTHENTICATED,
-            exception.status.code,
-        )
+        assertEquals(Status.Code.UNAUTHENTICATED, exception.status.code)
     }
 
     @Test
     fun `valid token is passed through context`() {
         val channel = startServer()
         val intercepted =
-            ClientInterceptors.intercept(
-                channel,
-                bearerInterceptor("Bearer valid_token_hex"),
-            )
+            ClientInterceptors.intercept(channel, bearerInterceptor("Bearer valid_token_hex"))
         val response =
             ClientCalls.blockingUnaryCall(
                 intercepted,
@@ -172,10 +142,7 @@ class GrpcAuthInterceptorTest {
     fun `bearer prefix is case insensitive`() {
         val channel = startServer()
         val intercepted =
-            ClientInterceptors.intercept(
-                channel,
-                bearerInterceptor("bearer lower-case-token"),
-            )
+            ClientInterceptors.intercept(channel, bearerInterceptor("bearer lower-case-token"))
         val response =
             ClientCalls.blockingUnaryCall(
                 intercepted,
@@ -186,8 +153,7 @@ class GrpcAuthInterceptorTest {
         assertEquals("lower-case-token", response)
     }
 
-    private object StringMarshaller :
-        MethodDescriptor.Marshaller<String> {
+    private object StringMarshaller : MethodDescriptor.Marshaller<String> {
         override fun stream(value: String) = ByteArrayInputStream(value.toByteArray())
 
         override fun parse(stream: java.io.InputStream): String = stream.bufferedReader().readText()
@@ -201,17 +167,13 @@ class GrpcAuthInterceptorTest {
                 next: Channel,
             ): ClientCall<ReqT, RespT> {
                 val call = next.newCall(method, callOptions)
-                return object : ForwardingClientCall
-                    .SimpleForwardingClientCall<ReqT, RespT>(call) {
+                return object : ForwardingClientCall.SimpleForwardingClientCall<ReqT, RespT>(call) {
                     override fun start(
                         responseListener: Listener<RespT>,
                         headers: Metadata,
                     ) {
                         headers.put(
-                            Metadata.Key.of(
-                                "authorization",
-                                Metadata.ASCII_STRING_MARSHALLER,
-                            ),
+                            Metadata.Key.of("authorization", Metadata.ASCII_STRING_MARSHALLER),
                             headerValue,
                         )
                         super.start(responseListener, headers)

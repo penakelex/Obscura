@@ -27,9 +27,13 @@ actual class CryptoProvider(
 ) {
     private val logger = Logger.withTag(CRYPTO_LOG_TAG)
     private var aeads: Map<CipherType, Aead> = emptyMap()
+    private var deviceAeads: Map<CipherType, Aead> = emptyMap()
 
     actual val isInitialized: Boolean
         get() = aeads.isNotEmpty()
+
+    actual val isDeviceKeyInitialized: Boolean
+        get() = deviceAeads.isNotEmpty()
 
     private val _initializationState = MutableStateFlow(false)
     actual val initializationState: StateFlow<Boolean> = _initializationState.asStateFlow()
@@ -58,6 +62,24 @@ actual class CryptoProvider(
         return encryptedKeysetJson
     }
 
+    actual fun initializeDeviceKey(
+        masterKey: ByteArray,
+        encryptedKeysetJson: String?,
+    ): String {
+        if (encryptedKeysetJson == null) {
+            val keysets = CipherType.entries.associateWith { generateKeysetJson(it) }
+            deviceAeads = keysets.mapValues { (_, json) -> parseAead(json) }
+            logger.i { "Generated new device keysets for ${deviceAeads.keys}" }
+            return encryptKeysetJson(serializeKeysets(keysets), masterKey)
+        }
+
+        val payload = decryptKeysetJson(encryptedKeysetJson, masterKey)
+        val keysets = parseKeysets(payload)
+        deviceAeads = keysets.mapValues { (_, json) -> parseAead(json) }
+        logger.i { "Device key initialized with ciphers ${deviceAeads.keys}" }
+        return encryptedKeysetJson
+    }
+
     actual fun encrypt(
         plaintext: ByteArray,
         cipherType: CipherType,
@@ -79,6 +101,32 @@ actual class CryptoProvider(
             throw e
         } catch (e: Exception) {
             logger.e(e) { "Decryption failed for cipher=$cipherType" }
+            throw CryptoException.DecryptionFailed(e)
+        }
+
+    actual fun encryptWithDeviceKey(
+        plaintext: ByteArray,
+        cipherType: CipherType,
+    ): ByteArray =
+        try {
+            deviceAeadFor(cipherType).encrypt(plaintext, null)
+        } catch (e: CryptoException) {
+            throw e
+        } catch (e: Exception) {
+            logger.e(e) { "Device-key encryption failed for cipher=$cipherType" }
+            throw CryptoException.EncryptionFailed(e)
+        }
+
+    actual fun decryptWithDeviceKey(
+        ciphertext: ByteArray,
+        cipherType: CipherType,
+    ): ByteArray =
+        try {
+            deviceAeadFor(cipherType).decrypt(ciphertext, null)
+        } catch (e: CryptoException) {
+            throw e
+        } catch (e: Exception) {
+            logger.e(e) { "Device-key decryption failed for cipher=$cipherType" }
             throw CryptoException.DecryptionFailed(e)
         }
 
@@ -114,6 +162,11 @@ actual class CryptoProvider(
     private fun aeadFor(cipherType: CipherType): Aead =
         aeads[cipherType]
             ?: aeads[CipherType.DEFAULT]
+            ?: throw CryptoException.NotInitialized()
+
+    private fun deviceAeadFor(cipherType: CipherType): Aead =
+        deviceAeads[cipherType]
+            ?: deviceAeads[CipherType.DEFAULT]
             ?: throw CryptoException.NotInitialized()
 
     private fun generateKeysetJson(cipherType: CipherType): String {

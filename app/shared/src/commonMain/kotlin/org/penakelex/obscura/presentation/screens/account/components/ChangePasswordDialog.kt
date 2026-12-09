@@ -13,16 +13,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import obscura.app.shared.generated.resources.Res
 import obscura.app.shared.generated.resources.cancel
+import obscura.app.shared.generated.resources.change_password_sessions_warning
 import obscura.app.shared.generated.resources.change_password_title
 import obscura.app.shared.generated.resources.confirm
 import obscura.app.shared.generated.resources.current_password
 import obscura.app.shared.generated.resources.new_password
+import obscura.app.shared.generated.resources.password_min_length_hint
 import org.jetbrains.compose.resources.stringResource
+import org.penakelex.obscura.domain.exception.ValidationException
+import org.penakelex.obscura.domain.validation.InputValidator
+import org.penakelex.obscura.domain.validation.ValidationFields
 import org.penakelex.obscura.presentation.components.common.ButtonVariant
 import org.penakelex.obscura.presentation.components.common.ObscuraButton
 import org.penakelex.obscura.presentation.components.common.ObscuraTextField
 import org.penakelex.obscura.presentation.theme.ObscuraDimens
 import org.penakelex.obscura.presentation.util.error.UiError
+import org.penakelex.obscura.presentation.util.error.UiErrorMapper
 import org.penakelex.obscura.presentation.util.error.toDisplayString
 
 @Composable
@@ -47,7 +53,11 @@ fun ChangePasswordDialog(
         currentPasswordError.value = null
     }
     LaunchedEffect(newPassword.value) {
-        newPasswordError.value = null
+        newPasswordError.value =
+            newPassword.value
+                .takeIf { it.isNotBlank() }
+                ?.let { InputValidator.validatePassword(it, ValidationFields.NEW_PASSWORD) }
+                ?.let { UiErrorMapper.mapAll(ValidationException(it)).firstOrNull() }
     }
 
     val isConfirmEnabled =
@@ -95,15 +105,31 @@ fun ChangePasswordDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
+
+                Text(
+                    text =
+                        stringResource(
+                            Res.string.password_min_length_hint,
+                            InputValidator.Limits.PASSWORD_MIN_LENGTH,
+                        ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                Text(
+                    text = stringResource(Res.string.change_password_sessions_warning),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
             }
         },
         confirmButton = {
             ObscuraButton(
                 text = stringResource(Res.string.confirm),
                 onClick = {
-                    onConfirm(currentPassword.value, newPassword.value) { currentErr, newErr ->
-                        currentPasswordError.value = currentErr
-                        newPasswordError.value = newErr
+                    onConfirm(currentPassword.value, newPassword.value) { currentError, newError ->
+                        currentPasswordError.value = currentError
+                        newPasswordError.value = newError
                     }
                 },
                 variant = ButtonVariant.PRIMARY,

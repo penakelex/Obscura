@@ -40,12 +40,11 @@ fun LoginScreen(
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             when (event) {
-                is UiEvent.ShowSnackbar -> {
+                is UiEvent.ShowSnackbar ->
                     snackbarHostState.showSnackbar(
                         message = event.message,
                         actionLabel = event.action?.toDisplayLabel(),
                     )
-                }
 
                 is UiEvent.Navigate, UiEvent.NavigateBack -> {}
             }

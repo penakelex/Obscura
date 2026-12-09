@@ -16,6 +16,7 @@ interface NoteRepository {
     suspend fun create(
         content: String,
         cipherType: CipherType = CipherType.DEFAULT,
+        localOnly: Boolean = false,
     ): String
 
     suspend fun update(
@@ -49,6 +50,16 @@ interface NoteRepository {
     )
 
     suspend fun purgeSyncedTombstones(ids: List<String>): Int
+
+    suspend fun convertToLocal(id: String): String
+
+    suspend fun convertToSynced(id: String)
+
+    suspend fun getUnconfirmedLocalCount(): Int
+
+    suspend fun confirmLocalNotes()
+
+    suspend fun clearAllNonLocal()
 
     suspend fun clearAll()
 }

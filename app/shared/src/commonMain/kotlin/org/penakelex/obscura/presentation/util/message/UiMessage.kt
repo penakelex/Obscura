@@ -10,7 +10,15 @@ sealed interface UiMessage {
 
         data object SyncSuccessful : Success
 
-        data object NoteSaved : Success
+        data object AlreadySaved : Success
+
+        data object NoteMadeLocal : Success
+
+        data object NoteMadeSynced : Success
+
+        data class GuestNotesMigrated(
+            val count: Int,
+        ) : Success
 
         data object NoteRestored : Success
 

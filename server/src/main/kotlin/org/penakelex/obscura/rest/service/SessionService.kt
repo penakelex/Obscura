@@ -46,8 +46,7 @@ class SessionService(
         }
 
         val session =
-            sessionRepository
-                .findActiveByIdAndUser(sessionId, userId)
+            sessionRepository.findActiveByIdAndUser(sessionId, userId)
                 ?: throw NotFoundException.SessionNotFound(sessionId.toString())
         sessionRepository.revoke(session.id)
         return SuccessResponse("Session revoked")

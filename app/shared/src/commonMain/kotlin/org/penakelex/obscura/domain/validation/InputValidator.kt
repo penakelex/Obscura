@@ -20,12 +20,15 @@ object InputValidator {
             else -> null
         }
 
-    fun validatePassword(password: String): ValidationError? =
+    fun validatePassword(
+        password: String,
+        field: String = ValidationFields.PASSWORD,
+    ): ValidationError? =
         when {
             password.length < Limits.PASSWORD_MIN_LENGTH ->
-                ValidationError.PasswordTooShort(Limits.PASSWORD_MIN_LENGTH)
+                ValidationError.PasswordTooShort(Limits.PASSWORD_MIN_LENGTH, field)
             password.length > Limits.PASSWORD_MAX_LENGTH ->
-                ValidationError.PasswordTooLong(Limits.PASSWORD_MAX_LENGTH)
+                ValidationError.PasswordTooLong(Limits.PASSWORD_MAX_LENGTH, field)
             else -> null
         }
 

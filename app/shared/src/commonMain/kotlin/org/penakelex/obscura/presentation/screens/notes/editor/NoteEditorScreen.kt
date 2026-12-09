@@ -19,6 +19,9 @@ import obscura.app.shared.generated.resources.cancel
 import obscura.app.shared.generated.resources.discard_changes
 import obscura.app.shared.generated.resources.discard_changes_confirm
 import obscura.app.shared.generated.resources.error_decryption_failed
+import obscura.app.shared.generated.resources.make_local_confirm
+import obscura.app.shared.generated.resources.make_local_confirm_message
+import obscura.app.shared.generated.resources.make_local_confirm_title
 import obscura.app.shared.generated.resources.note_content_placeholder
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -46,6 +49,7 @@ fun NoteEditorScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     val showDiscardDialog = remember { mutableStateOf(false) }
+    val showMakeLocalDialog = remember { mutableStateOf(false) }
     val discardTitle = stringResource(Res.string.discard_changes)
     val discardMessage = stringResource(Res.string.discard_changes_confirm)
     val discardText = stringResource(Res.string.discard_changes)
@@ -98,25 +102,45 @@ fun NoteEditorScreen(
         )
     }
 
+    if (showMakeLocalDialog.value) {
+        ConfirmDialog(
+            title = stringResource(Res.string.make_local_confirm_title),
+            message = stringResource(Res.string.make_local_confirm_message),
+            confirmText = stringResource(Res.string.make_local_confirm),
+            dismissText = cancelText,
+            onConfirm = {
+                showMakeLocalDialog.value = false
+                viewModel.toggleLocalOnly()
+            },
+            onDismiss = { showMakeLocalDialog.value = false },
+            isDestructive = true,
+        )
+    }
+
     when {
         state.isLoading -> FullScreenLoading()
 
-        state.isDecryptionFailed -> {
+        state.isDecryptionFailed ->
             ErrorScreen(
                 message = stringResource(Res.string.error_decryption_failed),
                 onRetry = null,
             )
-        }
 
-        else -> {
+        else ->
             NoteEditorContent(
                 state = state,
                 onContentChange = viewModel::onContentChange,
                 onCipherTypeChange = viewModel::onCipherTypeChange,
                 onBackClick = viewModel::onBackClick,
                 onSaveClick = viewModel::save,
+                onToggleLocalClick = {
+                    if (state.isLocalOnly || state.noteId == null) {
+                        viewModel.toggleLocalOnly()
+                    } else {
+                        showMakeLocalDialog.value = true
+                    }
+                },
             )
-        }
     }
 }
 
@@ -127,6 +151,7 @@ private fun NoteEditorContent(
     onCipherTypeChange: (CipherType) -> Unit,
     onBackClick: () -> Unit,
     onSaveClick: () -> Unit,
+    onToggleLocalClick: () -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -134,6 +159,11 @@ private fun NoteEditorContent(
                 isEditMode = state.isEditMode,
                 isSaving = state.isSaving,
                 isSaveEnabled = state.isSaveEnabled,
+                hasUnsavedChanges = state.hasUnsavedChanges,
+                isLocalOnly = state.isLocalOnly,
+                showLocalToggle = state.isLoggedIn,
+                isLocalToggleEnabled = state.isLocalToggleEnabled,
+                onToggleLocalClick = onToggleLocalClick,
                 onBackClick = onBackClick,
                 onSaveClick = onSaveClick,
             )

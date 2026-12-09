@@ -31,6 +31,7 @@ import org.penakelex.obscura.presentation.components.common.ButtonVariant
 import org.penakelex.obscura.presentation.components.common.ObscuraButton
 import org.penakelex.obscura.presentation.theme.ObscuraDimens
 import org.penakelex.obscura.presentation.util.date.DateFormatter
+import org.penakelex.obscura.presentation.util.date.rememberMinuteTicker
 import org.penakelex.obscura.presentation.util.date.toDisplayString
 import kotlin.time.Instant
 
@@ -128,8 +129,9 @@ private fun LastSyncRow(
     onSyncNowClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val now = rememberMinuteTicker()
     val dateLabel =
-        remember(lastSyncTimestamp) {
+        remember(lastSyncTimestamp, now) {
             if (lastSyncTimestamp == 0L) {
                 null
             } else {

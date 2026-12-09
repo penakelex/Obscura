@@ -8,12 +8,15 @@ import org.penakelex.obscura.presentation.screens.account.AccountViewModel
 import org.penakelex.obscura.presentation.screens.auth.login.LoginViewModel
 import org.penakelex.obscura.presentation.screens.auth.register.RegisterViewModel
 import org.penakelex.obscura.presentation.screens.notes.editor.NoteEditorViewModel
+import org.penakelex.obscura.presentation.screens.notes.list.CorruptedNotesStateHolder
 import org.penakelex.obscura.presentation.screens.notes.list.NotesListViewModel
 import org.penakelex.obscura.presentation.screens.sessions.SessionsViewModel
 import org.penakelex.obscura.presentation.screens.settings.SettingsViewModel
 
 val presentationModule: Module =
     module {
+        single { CorruptedNotesStateHolder() }
+
         viewModel {
             LoginViewModel(
                 loginUseCase = get(),
@@ -37,6 +40,8 @@ val presentationModule: Module =
                 syncNotesRestUseCase = get(),
                 getSettingsUseCase = get(),
                 authRepository = get<AuthRepository>(),
+                migrateGuestNotesUseCase = get(),
+                corruptedNotesStateHolder = get(),
                 navigator = get(),
             )
         }
@@ -49,6 +54,8 @@ val presentationModule: Module =
                 getNoteUseCase = get(),
                 getSettingsUseCase = get(),
                 syncNotesUseCase = get(),
+                setNoteLocalOnlyUseCase = get(),
+                authRepository = get<AuthRepository>(),
                 navigator = get(),
             )
         }

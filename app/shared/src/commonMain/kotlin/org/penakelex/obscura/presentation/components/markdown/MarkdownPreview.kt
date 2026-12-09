@@ -53,6 +53,7 @@ fun MarkdownEditor(
                 FilterChip(
                     selected = mode == editorMode,
                     onClick = { mode = editorMode },
+                    elevation = null,
                     label = { Text(editorMode.toDisplayString()) },
                 )
             }
@@ -69,7 +70,8 @@ fun MarkdownEditor(
                     modifier =
                         Modifier
                             .fillMaxSize()
-                            .padding(horizontal = ObscuraDimens.Padding.m),
+                            .padding(horizontal = ObscuraDimens.Padding.m)
+                            .padding(bottom = ObscuraDimens.Padding.m),
                 )
             }
 
@@ -84,7 +86,12 @@ fun MarkdownEditor(
             }
 
             MarkdownEditorMode.SPLIT -> {
-                Row(modifier = Modifier.fillMaxSize()) {
+                Row(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(bottom = ObscuraDimens.Padding.m),
+                ) {
                     EditorPane(
                         content = content,
                         onContentChange = onContentChange,
@@ -108,6 +115,7 @@ fun MarkdownEditor(
                                 .padding(
                                     start = ObscuraDimens.Padding.xs,
                                     end = ObscuraDimens.Padding.m,
+                                    top = ObscuraDimens.Padding.m,
                                 ),
                     )
                 }

@@ -25,6 +25,7 @@ import org.penakelex.obscura.domain.usecase.note.DeleteNoteUseCase
 import org.penakelex.obscura.domain.usecase.note.GetNoteUseCase
 import org.penakelex.obscura.domain.usecase.note.ObserveNotesUseCase
 import org.penakelex.obscura.domain.usecase.note.RestoreNoteUseCase
+import org.penakelex.obscura.domain.usecase.note.SetNoteLocalOnlyUseCase
 import org.penakelex.obscura.domain.usecase.note.UpdateNoteUseCase
 
 val useCaseModule: Module =
@@ -41,7 +42,6 @@ val useCaseModule: Module =
             MigrateGuestNotesUseCase(
                 noteDao = get(),
                 cryptoProvider = get<CryptoProvider>(),
-                guestCryptoManager = get(),
             )
         }
 
@@ -50,7 +50,6 @@ val useCaseModule: Module =
                 authRepository = get<AuthRepository>(),
                 cryptoProvider = get<CryptoProvider>(),
                 keyDeriver = get(),
-                migrateGuestNotesUseCase = get(),
                 accountKeyStorage = get(),
             )
         }
@@ -59,7 +58,6 @@ val useCaseModule: Module =
                 authRepository = get<AuthRepository>(),
                 cryptoProvider = get<CryptoProvider>(),
                 keyDeriver = get(),
-                migrateGuestNotesUseCase = get(),
                 accountKeyStorage = get(),
                 guestCryptoManager = get(),
             )
@@ -138,5 +136,11 @@ val useCaseModule: Module =
         }
         factory {
             RestoreNoteUseCase(noteRepository = get<NoteRepository>())
+        }
+        factory {
+            SetNoteLocalOnlyUseCase(
+                noteRepository = get<NoteRepository>(),
+                authRepository = get<AuthRepository>(),
+            )
         }
     }

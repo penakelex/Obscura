@@ -11,6 +11,7 @@ class CreateNoteUseCase(
     suspend operator fun invoke(
         content: String,
         cipherType: CipherType = CipherType.DEFAULT,
+        localOnly: Boolean = false,
     ): String {
         val error = InputValidator.validateNoteContent(content)
 
@@ -18,6 +19,10 @@ class CreateNoteUseCase(
             throw ValidationException(listOf(error))
         }
 
-        return noteRepository.create(content = content, cipherType = cipherType)
+        return noteRepository.create(
+            content = content,
+            cipherType = cipherType,
+            localOnly = localOnly,
+        )
     }
 }

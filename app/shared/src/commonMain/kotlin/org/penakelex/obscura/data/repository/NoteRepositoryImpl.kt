@@ -63,12 +63,19 @@ class NoteRepositoryImpl(
     override suspend fun create(
         content: String,
         cipherType: CipherType,
+        localOnly: Boolean,
     ): String {
         ensureInitialized()
 
         val id = Uuid.random().toString()
-        val encryptedData = cryptoProvider.encrypt(content.encodeToByteArray(), cipherType)
-        val isLocalOnly = !authRepository.isLoggedIn()
+        val isLoggedIn = authRepository.isLoggedIn()
+        val isLocalOnly = localOnly || !isLoggedIn
+        val encryptedData =
+            if (isLocalOnly) {
+                cryptoProvider.encryptWithDeviceKey(content.encodeToByteArray(), cipherType)
+            } else {
+                cryptoProvider.encrypt(content.encodeToByteArray(), cipherType)
+            }
 
         noteDao.upsert(
             NoteEntity(
@@ -85,6 +92,7 @@ class NoteRepositoryImpl(
                 version = 1,
                 isDeleted = false,
                 isLocalOnly = isLocalOnly,
+                isLocalConfirmed = isLocalOnly && isLoggedIn,
             ),
         )
         logger.d { "Created note: $id (cipher=$cipherType, localOnly=$isLocalOnly)" }
@@ -99,7 +107,12 @@ class NoteRepositoryImpl(
         ensureInitialized()
 
         val existing = noteDao.getById(id) ?: throw ObscuraDomainException.NoteNotFoundException(id)
-        val encryptedData = cryptoProvider.encrypt(content.encodeToByteArray(), cipherType)
+        val encryptedData =
+            if (existing.isLocalOnly) {
+                cryptoProvider.encryptWithDeviceKey(content.encodeToByteArray(), cipherType)
+            } else {
+                cryptoProvider.encrypt(content.encodeToByteArray(), cipherType)
+            }
 
         val updated =
             existing.copy(
@@ -189,6 +202,83 @@ class NoteRepositoryImpl(
         return count
     }
 
+    override suspend fun convertToLocal(id: String): String {
+        ensureInitialized()
+
+        val existing = noteDao.getById(id) ?: throw ObscuraDomainException.NoteNotFoundException(id)
+
+        if (existing.isLocalOnly) {
+            return id
+        }
+
+        val plaintext =
+            try {
+                decryptEntity(existing)
+            } catch (e: CryptoException) {
+                throw ObscuraDomainException.DecryptionException(noteId = id, cause = e)
+            }
+        val newId = Uuid.random().toString()
+        val now = Clock.System.now()
+
+        noteDao.upsert(
+            NoteEntity(
+                id = newId,
+                encryptedData = cryptoProvider.encryptWithDeviceKey(plaintext, existing.cipherType),
+                cipherType = existing.cipherType,
+                updatedAt = now,
+                syncStatus = SyncStatus.SYNCED,
+                version = 1,
+                isDeleted = false,
+                isLocalOnly = true,
+                isLocalConfirmed = true,
+            ),
+        )
+        noteDao.softDelete(id = id, timestamp = now)
+        logger.i { "Note $id converted to local copy $newId (server copy scheduled for deletion)" }
+        return newId
+    }
+
+    override suspend fun convertToSynced(id: String) {
+        ensureInitialized()
+
+        val existing = noteDao.getById(id) ?: throw ObscuraDomainException.NoteNotFoundException(id)
+
+        if (!existing.isLocalOnly) {
+            return
+        }
+
+        val plaintext =
+            try {
+                cryptoProvider.decryptWithDeviceKey(existing.encryptedData, existing.cipherType)
+            } catch (e: CryptoException) {
+                throw ObscuraDomainException.DecryptionException(noteId = id, cause = e)
+            }
+
+        noteDao.upsert(
+            existing.copy(
+                encryptedData = cryptoProvider.encrypt(plaintext, existing.cipherType),
+                updatedAt = Clock.System.now(),
+                syncStatus = SyncStatus.PENDING,
+                version = existing.version + 1,
+                isLocalOnly = false,
+                isLocalConfirmed = false,
+            ),
+        )
+        logger.i { "Note $id converted to synced (will upload on next sync)" }
+    }
+
+    override suspend fun getUnconfirmedLocalCount(): Int = noteDao.getUnconfirmedLocalCount()
+
+    override suspend fun confirmLocalNotes() {
+        noteDao.confirmAllLocalNotes()
+        logger.i { "Unconfirmed local notes marked as confirmed" }
+    }
+
+    override suspend fun clearAllNonLocal() {
+        noteDao.deleteAllNonLocal()
+        logger.i { "Non-local notes cleared, local notes kept" }
+    }
+
     override suspend fun clearAll() {
         noteDao.deleteAll()
         logger.i { "All notes cleared from local database" }
@@ -203,9 +293,7 @@ class NoteRepositoryImpl(
     private fun NoteEntity.toNote(): Note {
         val decryptedContent =
             try {
-                cryptoProvider
-                    .decrypt(encryptedData, cipherType)
-                    .decodeToString()
+                decryptEntity(this).decodeToString()
             } catch (e: CryptoException) {
                 throw ObscuraDomainException.DecryptionException(noteId = id, cause = e)
             }
@@ -220,6 +308,13 @@ class NoteRepositoryImpl(
             isLocalOnly = isLocalOnly,
         )
     }
+
+    private fun decryptEntity(entity: NoteEntity): ByteArray =
+        if (entity.isLocalOnly) {
+            cryptoProvider.decryptWithDeviceKey(entity.encryptedData, entity.cipherType)
+        } else {
+            cryptoProvider.decrypt(entity.encryptedData, entity.cipherType)
+        }
 
     private companion object {
         const val LOG_TAG = "NoteRepository"

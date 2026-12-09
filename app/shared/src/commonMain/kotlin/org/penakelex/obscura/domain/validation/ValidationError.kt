@@ -4,38 +4,52 @@ sealed class ValidationError(
     val field: String,
     val message: String,
 ) {
-    class EmailBlank : ValidationError("email", "Email must not be blank")
+    class EmailBlank : ValidationError(ValidationFields.EMAIL, "Email must not be blank")
 
     class EmailTooLong(
         val maxLength: Int,
-    ) : ValidationError("email", "Email exceeds $maxLength characters")
+    ) : ValidationError(ValidationFields.EMAIL, "Email exceeds $maxLength characters")
 
-    class EmailInvalidFormat : ValidationError("email", "Invalid email format")
+    class EmailInvalidFormat : ValidationError(ValidationFields.EMAIL, "Invalid email format")
 
     class PasswordTooShort(
         val minLength: Int,
-    ) : ValidationError("password", "Password must be at least $minLength characters")
+        field: String = ValidationFields.PASSWORD,
+    ) : ValidationError(field, "Password must be at least $minLength characters")
 
     class PasswordTooLong(
         val maxLength: Int,
-    ) : ValidationError("password", "Password must not exceed $maxLength characters")
+        field: String = ValidationFields.PASSWORD,
+    ) : ValidationError(field, "Password must not exceed $maxLength characters")
 
-    class CurrentPasswordBlank : ValidationError("currentPassword", "Current password is required")
+    class CurrentPasswordBlank :
+        ValidationError(ValidationFields.CURRENT_PASSWORD, "Current password is required")
+
+    class CurrentPasswordInvalid :
+        ValidationError(ValidationFields.CURRENT_PASSWORD, "Current password is incorrect")
 
     class PasswordsMatch :
-        ValidationError("newPassword", "New password must differ from current password")
+        ValidationError(
+            ValidationFields.NEW_PASSWORD,
+            "New password must differ from current password",
+        )
 
-    class ConfirmPasswordMismatch : ValidationError("confirmPassword", "Passwords do not match")
+    class ConfirmPasswordMismatch :
+        ValidationError(ValidationFields.CONFIRM_PASSWORD, "Passwords do not match")
 
-    class ContentBlank : ValidationError("content", "Note content must not be blank")
+    class ContentBlank : ValidationError(ValidationFields.CONTENT, "Note content must not be blank")
 
     class ContentTooLong(
         val maxLength: Int,
-    ) : ValidationError("content", "Content exceeds $maxLength characters")
+    ) : ValidationError(ValidationFields.CONTENT, "Content exceeds $maxLength characters")
 
-    class InvalidTimestamp : ValidationError("timestamp", "Timestamp must be non-negative")
+    class InvalidTimestamp :
+        ValidationError(ValidationFields.TIMESTAMP, "Timestamp must be non-negative")
 
     class DeviceInfoTooLong(
         val maxLength: Int,
-    ) : ValidationError("deviceInfo", "Device info must not exceed $maxLength characters")
+    ) : ValidationError(
+            ValidationFields.DEVICE_INFO,
+            "Device info must not exceed $maxLength characters",
+        )
 }

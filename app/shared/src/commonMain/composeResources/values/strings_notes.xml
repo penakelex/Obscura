@@ -25,10 +25,13 @@
     <string name="no_search_results">Ничего не найдено</string>
     <string name="search_no_results_message">Попробуйте изменить запрос</string>
     <string name="select_all">Выбрать все</string>
-    <string name="deselect_all">Снять выделение</string>
+    <string name="deselect_all">Отмена</string>
     <string name="delete_selected">Удалить (%1$d)</string>
     <string name="note_restored">Заметка восстановлена</string>
     <string name="corrupted_notes_warning">Повреждённых заметок: %1$d</string>
+    <string name="delete_corrupted_notes">Удалить повреждённые заметки</string>
+    <string name="delete_corrupted_notes_confirm">Будут удалены повреждённые заметки (%1$d шт.). Восстановить их не получится. Продолжить?</string>
+    <string name="minimize">Свернуть</string>
     <string name="sync_in_progress">Синхронизация…</string>
     <string name="more_options">Дополнительные опции</string>
     <string name="untitled_note">Без названия</string>
@@ -40,6 +43,15 @@
     <string name="sessions_requires_auth">Войдите в аккаунт для просмотра сессий</string>
     <string name="note_local_only">Локальная</string>
     <string name="note_local_only_description">Хранится только на этом устройстве</string>
+    <string name="make_note_local">Хранить только на этом устройстве</string>
+    <string name="make_note_synced">Синхронизировать с аккаунтом</string>
+    <string name="make_local_confirm_title">Сделать заметку локальной?</string>
+    <string name="make_local_confirm_message">Заметка будет удалена с сервера и других устройств при ближайшей синхронизации, но её копия могла уже попасть на них. На этом устройстве заметка останется.</string>
+    <string name="make_local_confirm">Сделать локальной</string>
+    <string name="guest_notes_prompt_title">Заметки без аккаунта</string>
+    <string name="guest_notes_prompt_message">На устройстве есть заметки, созданные без входа в аккаунт (%1$d шт.). Перенести их на сервер или оставить только на этом устройстве?</string>
+    <string name="guest_notes_migrate">Перенести на сервер</string>
+    <string name="guest_notes_keep_local">Оставить на устройстве</string>
     <string name="cipher_aes_gcm_short">AES</string>
     <string name="cipher_xchacha20_short">XChaCha</string>
 </resources>

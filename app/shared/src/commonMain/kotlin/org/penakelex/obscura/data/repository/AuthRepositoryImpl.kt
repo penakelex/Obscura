@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import org.penakelex.obscura.contract.ErrorCodes
 import org.penakelex.obscura.contract.rest.common.auth.KeysetData
 import org.penakelex.obscura.contract.rest.requests.account.ChangeEmailRequest
 import org.penakelex.obscura.contract.rest.requests.account.ChangePasswordRequest
@@ -259,8 +260,7 @@ class AuthRepositoryImpl(
         val session = tokenStorage.sessionFlow.value
         return when {
             session == null -> throw AuthException.SessionNotFound()
-            session.isExpired(Clock.System.now()) ->
-                throw AuthException.SessionExpired()
+            session.isExpired(Clock.System.now()) -> throw AuthException.SessionExpired()
             else -> session.token
         }
     }
@@ -275,10 +275,16 @@ class AuthRepositoryImpl(
     }
 
     private suspend fun handleUnauthorized(e: ApiException) {
-        if (e is ApiException.Unauthorized) {
+        if (e is ApiException.Unauthorized && !e.isCredentialsError()) {
             logger.w { "Unauthorized response — auto-logout" }
             safeClearToken()
         }
+    }
+
+    private fun ApiException.Unauthorized.isCredentialsError(): Boolean {
+        val code = errorResponse.code ?: return false
+        return code.contains(ErrorCodes.Auth.INVALID_CREDENTIALS) ||
+            code.contains(ErrorCodes.Account.INVALID_CURRENT_PASSWORD)
     }
 
     private suspend fun findCurrentSessionId(token: String): String? =
@@ -296,51 +302,40 @@ class AuthRepositoryImpl(
     private fun mapApiException(e: ApiException): AuthException =
         when (e) {
             is ApiException.Unauthorized -> {
-                AuthException.SessionNotFound()
+                if (e.isCredentialsError()) {
+                    AuthException.InvalidCredentials()
+                } else {
+                    AuthException.SessionNotFound()
+                }
             }
 
             is ApiException.BadRequest -> {
                 val code = e.errorResponse.code
 
                 when {
-                    code?.contains("INVALID_CREDENTIALS") == true -> {
+                    code?.contains(ErrorCodes.Auth.INVALID_CREDENTIALS) == true ->
                         AuthException.InvalidCredentials()
-                    }
 
-                    code?.contains("EMAIL_ALREADY_REGISTERED") == true -> {
+                    code?.contains("EMAIL_ALREADY_REGISTERED") == true ->
                         AuthException.EmailAlreadyRegistered(
                             e.errorResponse.details
                                 ?.firstOrNull()
                                 ?.field
                                 ?: "unknown",
                         )
-                    }
 
-                    else -> {
-                        AuthException.ServerError(400, e.message ?: "Bad request")
-                    }
+                    else -> AuthException.ServerError(400, e.message ?: "Bad request")
                 }
             }
 
-            is ApiException.Conflict -> {
-                AuthException.EmailAlreadyRegistered("unknown")
-            }
+            is ApiException.Conflict -> AuthException.EmailAlreadyRegistered("unknown")
+            is ApiException.Network -> AuthException.NetworkError(e.cause ?: e)
 
-            is ApiException.Network -> {
-                AuthException.NetworkError(e.cause ?: e)
-            }
-
-            is ApiException.Server -> {
+            is ApiException.Server ->
                 AuthException.ServerError(e.statusCode, e.message ?: "Server error")
-            }
 
-            is ApiException.NotFound -> {
-                AuthException.SessionNotFound()
-            }
-
-            is ApiException.Unknown -> {
-                AuthException.NetworkError(e.cause ?: e)
-            }
+            is ApiException.NotFound -> AuthException.SessionNotFound()
+            is ApiException.Unknown -> AuthException.NetworkError(e.cause ?: e)
         }
 
     private companion object {

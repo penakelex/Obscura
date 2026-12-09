@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 import org.penakelex.obscura.domain.exception.SyncException
 import org.penakelex.obscura.domain.model.note.Note
 import org.penakelex.obscura.domain.repository.AuthRepository
+import org.penakelex.obscura.domain.usecase.auth.authentication.MigrateGuestNotesUseCase
 import org.penakelex.obscura.domain.usecase.note.DeleteNoteUseCase
 import org.penakelex.obscura.domain.usecase.note.ObserveNotesUseCase
 import org.penakelex.obscura.domain.usecase.note.RestoreNoteUseCase
@@ -37,6 +38,8 @@ class NotesListViewModel(
     private val syncNotesRestUseCase: SyncNotesRestUseCase,
     private val getSettingsUseCase: GetSettingsUseCase,
     private val authRepository: AuthRepository,
+    private val migrateGuestNotesUseCase: MigrateGuestNotesUseCase,
+    private val corruptedNotesStateHolder: CorruptedNotesStateHolder,
     private val navigator: Navigator,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(NotesListUiState())
@@ -50,33 +53,84 @@ class NotesListViewModel(
 
     init {
         observeNotes()
+        observeCorruptedBannerVisibility()
         observeSettings()
+        checkPendingGuestNotes()
         triggerInitialSync()
+    }
+
+    private fun checkPendingGuestNotes() {
+        viewModelScope.launch {
+            if (!authRepository.isLoggedIn()) {
+                return@launch
+            }
+
+            val count = migrateGuestNotesUseCase.pendingCount()
+
+            if (count > 0) {
+                _uiState.update { it.copy(guestNotesPromptCount = count) }
+            }
+        }
+    }
+
+    fun onMigrateGuestNotes() {
+        viewModelScope.launch {
+            try {
+                val result = migrateGuestNotesUseCase.migrateAll()
+                _uiState.update { it.copy(guestNotesPromptCount = 0) }
+                _events.send(
+                    UiEvent.ShowSnackbar(
+                        message = UiMessage.Success.GuestNotesMigrated(result.migratedCount),
+                    ),
+                )
+                triggerSync()
+            } catch (e: Exception) {
+                _events.send(UiEvent.ShowSnackbar(message = UiMessageMapper.map(e)))
+            }
+        }
+    }
+
+    fun onKeepGuestNotesLocal() {
+        viewModelScope.launch {
+            try {
+                migrateGuestNotesUseCase.confirmAsLocal()
+            } catch (_: Exception) {
+            }
+
+            _uiState.update { it.copy(guestNotesPromptCount = 0) }
+        }
+    }
+
+    private fun observeCorruptedBannerVisibility() {
+        corruptedNotesStateHolder.visibility
+            .onEach { visibility ->
+                _uiState.update { it.copy(corruptedBannerVisibility = visibility) }
+            }.launchIn(viewModelScope)
     }
 
     private fun observeNotes() {
         observeNotesUseCase()
             .onEach { result ->
                 _uiState.update { state ->
-                    val newCorruptedIds = result.corruptedNoteIds.toSet()
-                    val showBanner =
-                        newCorruptedIds != state.corruptedNoteIds || state.isCorruptedBannerVisible
-
                     state
                         .copy(
                             notes = result.notes.sortedByDescending(Note::updatedAt),
-                            corruptedNoteIds = newCorruptedIds,
-                            isCorruptedBannerVisible = showBanner,
+                            corruptedNoteIds = result.corruptedNoteIds.toSet(),
                             isLoading = false,
                         ).clearInvalidSelections()
                 }
 
-                if (result.corruptedNoteIds.isNotEmpty()) {
+                val newCorruptedIds = result.corruptedNoteIds.toSet()
+
+                if (newCorruptedIds.isNotEmpty() &&
+                    newCorruptedIds != corruptedNotesStateHolder.lastNotifiedIds
+                ) {
+                    corruptedNotesStateHolder.lastNotifiedIds = newCorruptedIds
                     _events.send(
                         UiEvent.ShowSnackbar(
                             message =
                                 UiMessage.Warning.CorruptedNotesSkipped(
-                                    count = result.corruptedNoteIds.size,
+                                    count = newCorruptedIds.size,
                                 ),
                         ),
                     )
@@ -110,6 +164,8 @@ class NotesListViewModel(
 
             try {
                 syncNotesUseCase()
+            } catch (_: SyncException.Unauthenticated) {
+                handleUnauthenticatedSync()
             } catch (_: Exception) {
             }
         }
@@ -158,6 +214,7 @@ class NotesListViewModel(
                         )
                     }
                 } catch (_: SyncException.Unauthenticated) {
+                    handleUnauthenticatedSync()
                     _events.send(
                         UiEvent.ShowSnackbar(message = UiMessage.Error.SyncUnauthenticated),
                     )
@@ -202,9 +259,7 @@ class NotesListViewModel(
             return
         }
 
-        _uiState.update {
-            it.copy(isSelectionMode = true, selectedNoteIds = setOf(noteId))
-        }
+        _uiState.update { it.copy(isSelectionMode = true, selectedNoteIds = setOf(noteId)) }
     }
 
     fun onToggleNoteSelection(noteId: String) {
@@ -232,9 +287,7 @@ class NotesListViewModel(
     }
 
     fun onDeselectAll() {
-        _uiState.update {
-            it.copy(selectedNoteIds = emptySet(), isSelectionMode = false)
-        }
+        _uiState.update { it.copy(selectedNoteIds = emptySet(), isSelectionMode = false) }
     }
 
     fun onCancelSelectionMode() = onDeselectAll()
@@ -326,8 +379,17 @@ class NotesListViewModel(
 
             try {
                 syncNotesUseCase()
+            } catch (_: SyncException.Unauthenticated) {
+                handleUnauthenticatedSync()
             } catch (_: Exception) {
             }
+        }
+    }
+
+    private suspend fun handleUnauthenticatedSync() {
+        try {
+            authRepository.logout()
+        } catch (_: Exception) {
         }
     }
 
@@ -354,7 +416,35 @@ class NotesListViewModel(
     }
 
     fun onDismissCorruptedBanner() {
-        _uiState.update { it.copy(isCorruptedBannerVisible = false) }
+        corruptedNotesStateHolder.setVisibility(CorruptedBannerVisibility.DISMISSED)
+    }
+
+    fun onMinimizeCorruptedBanner() {
+        corruptedNotesStateHolder.setVisibility(CorruptedBannerVisibility.MINIMIZED)
+    }
+
+    fun onExpandCorruptedBanner() {
+        corruptedNotesStateHolder.setVisibility(CorruptedBannerVisibility.VISIBLE)
+    }
+
+    fun onDeleteCorruptedConfirmed() {
+        val ids = _uiState.value.corruptedNoteIds.toList()
+
+        if (ids.isEmpty()) {
+            return
+        }
+
+        viewModelScope.launch {
+            try {
+                ids.forEach { deleteNoteUseCase(it) }
+                _events.send(
+                    UiEvent.ShowSnackbar(message = UiMessage.Success.NotesDeleted(ids.size)),
+                )
+                triggerSync()
+            } catch (e: Exception) {
+                _events.send(UiEvent.ShowSnackbar(message = UiMessage.Error.Unknown(e.message)))
+            }
+        }
     }
 
     private fun NotesListUiState.clearInvalidSelections(): NotesListUiState {

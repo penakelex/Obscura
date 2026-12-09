@@ -16,7 +16,7 @@ sealed class ApiException(
     ) : ApiException(errorResponse.error)
 
     class Unauthorized(
-        errorResponse: ErrorResponse,
+        val errorResponse: ErrorResponse,
     ) : ApiException(errorResponse.error)
 
     class BadRequest(

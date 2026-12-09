@@ -1,5 +1,7 @@
 package org.penakelex.obscura
 
+import com.typesafe.config.ConfigFactory
+import com.typesafe.config.ConfigValueFactory
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.serialization.kotlinx.json.json
@@ -11,6 +13,7 @@ import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.penakelex.obscura.config.ServerConfig
 import org.penakelex.obscura.db.tables.Notes
 import org.penakelex.obscura.db.tables.Sessions
+import org.penakelex.obscura.db.tables.UserKeysets
 import org.penakelex.obscura.db.tables.Users
 import org.testcontainers.containers.PostgreSQLContainer
 
@@ -31,12 +34,16 @@ fun ApplicationTestBuilder.setupTestApp(): HttpClient {
         password = postgres.password,
     )
 
-    transaction {
-        SchemaUtils.create(Users, Sessions, Notes)
-    }
+    transaction { SchemaUtils.create(Users, Sessions, Notes, UserKeysets) }
 
     application {
-        module(ServerConfig())
+        module(
+            ServerConfig(
+                ConfigFactory
+                    .load()
+                    .withValue("obscura.server.grpc-port", ConfigValueFactory.fromAnyRef(0)),
+            ),
+        )
     }
 
     return createClient {
@@ -53,9 +60,6 @@ fun ApplicationTestBuilder.setupTestApp(): HttpClient {
 
 fun cleanupDatabase() {
     transaction {
-        exec(
-            "TRUNCATE TABLE notes, sessions, users " +
-                "RESTART IDENTITY CASCADE",
-        )
+        exec("TRUNCATE TABLE notes, sessions, user_keysets, users RESTART IDENTITY CASCADE")
     }
 }

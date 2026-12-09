@@ -1,9 +1,8 @@
 package org.penakelex.obscura.presentation.screens.notes.list.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -11,9 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import obscura.app.shared.generated.resources.Res
 import obscura.app.shared.generated.resources.create_first_note
 import obscura.app.shared.generated.resources.no_notes
@@ -33,6 +30,8 @@ fun NotesListContent(
     onSwipeDelete: (String) -> Unit,
     onToggleNoteSelection: (String) -> Unit,
     onDismissCorruptedBanner: () -> Unit,
+    onMinimizeCorruptedBanner: () -> Unit,
+    onDeleteCorruptedClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     PullToRefreshBox(
@@ -41,7 +40,7 @@ fun NotesListContent(
         modifier = modifier.fillMaxSize(),
     ) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxHeight(),
             contentPadding =
                 PaddingValues(
                     start = ObscuraDimens.Padding.m,
@@ -56,18 +55,18 @@ fun NotesListContent(
                     CorruptedNotesBanner(
                         count = state.corruptedNoteIds.size,
                         onDismiss = onDismissCorruptedBanner,
+                        onMinimize = onMinimizeCorruptedBanner,
+                        onDelete = onDeleteCorruptedClick,
                     )
                 }
             }
 
             if (state.filteredNotes.isEmpty()) {
                 item(key = "empty-state") {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        NotesListEmptyState(
-                            modifier = Modifier.align(Alignment.Center),
-                            state = state,
-                        )
-                    }
+                    NotesListEmptyState(
+                        modifier = Modifier.fillParentMaxSize(),
+                        state = state,
+                    )
                 }
             } else {
                 items(
@@ -81,9 +80,7 @@ fun NotesListContent(
                         onClick = { onNoteClick(note.id) },
                         onLongClick = { onNoteLongClick(note.id) },
                         onDelete = { onSwipeDelete(note.id) },
-                        onToggleSelection = {
-                            onToggleNoteSelection(note.id)
-                        },
+                        onToggleSelection = { onToggleNoteSelection(note.id) },
                     )
                 }
             }

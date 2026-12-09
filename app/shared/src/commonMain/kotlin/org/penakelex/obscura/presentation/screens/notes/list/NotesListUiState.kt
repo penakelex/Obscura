@@ -6,7 +6,7 @@ import org.penakelex.obscura.presentation.util.content.NoteContentParser
 data class NotesListUiState(
     val notes: List<Note> = emptyList(),
     val corruptedNoteIds: Set<String> = emptySet(),
-    val isCorruptedBannerVisible: Boolean = true,
+    val corruptedBannerVisibility: CorruptedBannerVisibility = CorruptedBannerVisibility.VISIBLE,
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val isSyncing: Boolean = false,
@@ -16,6 +16,7 @@ data class NotesListUiState(
     val isSelectionMode: Boolean = false,
     val isAutoSyncEnabled: Boolean = true,
     val lastSyncTimestamp: Long = 0L,
+    val guestNotesPromptCount: Int = 0,
 ) {
     val filteredNotes: List<Note> by lazy {
         val source = notes.filter { it.id !in corruptedNoteIds }
@@ -38,7 +39,11 @@ data class NotesListUiState(
     val hasNotes: Boolean get() = notes.isNotEmpty()
     val hasSearchResults: Boolean get() = filteredNotes.isNotEmpty()
     val hasCorruptedNotes: Boolean get() =
-        corruptedNoteIds.isNotEmpty() && isCorruptedBannerVisible
+        corruptedNoteIds.isNotEmpty() &&
+            corruptedBannerVisibility == CorruptedBannerVisibility.VISIBLE
+    val showCorruptedMiniBanner: Boolean get() =
+        corruptedNoteIds.isNotEmpty() &&
+            corruptedBannerVisibility == CorruptedBannerVisibility.MINIMIZED
     val selectedCount: Int get() = selectedNoteIds.size
     val isAnySelected: Boolean get() = selectedNoteIds.isNotEmpty()
     val isAllSelected: Boolean

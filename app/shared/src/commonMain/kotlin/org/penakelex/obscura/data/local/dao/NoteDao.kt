@@ -56,6 +56,33 @@ interface NoteDao {
     )
     suspend fun getLocalOnlyNotes(): List<NoteEntity>
 
+    @Query(
+        """
+        SELECT * FROM notes
+        WHERE isLocalOnly = 1 AND isLocalConfirmed = 0 AND isDeleted = 0
+        """,
+    )
+    suspend fun getUnconfirmedLocalNotes(): List<NoteEntity>
+
+    @Query(
+        """
+        SELECT COUNT(*) FROM notes
+        WHERE isLocalOnly = 1 AND isLocalConfirmed = 0 AND isDeleted = 0
+        """,
+    )
+    suspend fun getUnconfirmedLocalCount(): Int
+
+    @Query(
+        """
+        UPDATE notes SET isLocalConfirmed = 1
+        WHERE isLocalOnly = 1 AND isLocalConfirmed = 0
+        """,
+    )
+    suspend fun confirmAllLocalNotes()
+
+    @Query("DELETE FROM notes WHERE isLocalOnly = 0")
+    suspend fun deleteAllNonLocal()
+
     @Upsert
     suspend fun upsert(note: NoteEntity)
 

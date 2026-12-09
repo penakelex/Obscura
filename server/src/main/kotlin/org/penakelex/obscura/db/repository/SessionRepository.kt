@@ -150,9 +150,7 @@ class SessionRepository(
     suspend fun revokeAllByUserId(userId: Uuid): Int =
         withContext(Dispatchers.IO) {
             suspendTransaction {
-                Sessions.update({
-                    (Sessions.userId eq userId) and (Sessions.isActive eq true)
-                }) {
+                Sessions.update({ (Sessions.userId eq userId) and (Sessions.isActive eq true) }) {
                     it[isActive] = false
                 }
             }
@@ -203,12 +201,12 @@ class SessionRepository(
     private fun generateSecureToken(lengthBytes: Int): String {
         val bytes = ByteArray(lengthBytes)
         SecureRandom().nextBytes(bytes)
-        return bytes.joinToString("") { "%02x".format(it) }
+        return bytes.toHexString()
     }
 
     private fun hashToken(rawToken: String): String =
         MessageDigest
             .getInstance(sessionConfig.hashAlgorithm)
             .digest(rawToken.toByteArray())
-            .joinToString("") { "%02x".format(it) }
+            .toHexString()
 }

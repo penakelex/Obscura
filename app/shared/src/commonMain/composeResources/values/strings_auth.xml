@@ -6,6 +6,7 @@
     <string name="logout_all">Выйти со всех устройств</string>
     <string name="email">Email</string>
     <string name="password">Пароль</string>
+    <string name="password_repeat">Пароль*</string>
     <string name="current_password">Текущий пароль</string>
     <string name="new_password">Новый пароль</string>
     <string name="email_placeholder">user@example.com</string>
@@ -20,10 +21,11 @@
     <string name="account_deleted">Аккаунт удалён</string>
     <string name="session_revoked">Сессия отозвана</string>
     <string name="password_warning">Запомните пароль. Восстановление невозможно из-за end-to-end шифрования.</string>
+    <string name="password_min_length_hint">Минимум %1$d символов</string>
+    <string name="change_password_sessions_warning">После смены пароля все сессии будут завершены.</string>
     <string name="device_info_optional">Имя устройства (необязательно)</string>
     <string name="device_info_placeholder">напр. Домашний ПК, Pixel 8</string>
     <string name="welcome">Добро пожаловать!</string>
     <string name="master_password">Мастер-пароль</string>
     <string name="confirm_master_password">Подтвердите мастер-пароль</string>
-    <string name="master_password_warning">Мастер-пароль используется для шифрования ключей. Запомните его — восстановление невозможно.</string>
 </resources>

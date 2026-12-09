@@ -21,6 +21,7 @@ fun ConfirmDialog(
     isDestructive: Boolean = false,
     dismissOnBackPress: Boolean = true,
     dismissOnClickOutside: Boolean = true,
+    autoDismissOnConfirm: Boolean = true,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -40,7 +41,9 @@ fun ConfirmDialog(
                 text = confirmText,
                 onClick = {
                     onConfirm()
-                    onDismiss()
+                    if (autoDismissOnConfirm) {
+                        onDismiss()
+                    }
                 },
                 variant =
                     if (isDestructive) {

@@ -5,6 +5,10 @@
     <string name="msg_logout_successful">Вы вышли из аккаунта</string>
     <string name="msg_sync_successful">Синхронизация завершена</string>
     <string name="msg_note_saved">Заметка сохранена</string>
+    <string name="msg_already_saved">Все изменения уже сохранены</string>
+    <string name="msg_note_made_local">Заметка теперь хранится только на этом устройстве</string>
+    <string name="msg_note_made_synced">Заметка будет синхронизирована с аккаунтом</string>
+    <string name="msg_guest_notes_migrated">Перенесено заметок в аккаунт: %1$d</string>
     <string name="msg_note_restored">Заметка восстановлена</string>
     <string name="msg_notes_deleted_one">Заметка удалена</string>
     <string name="msg_notes_deleted_many">Удалено заметок: %1$d</string>

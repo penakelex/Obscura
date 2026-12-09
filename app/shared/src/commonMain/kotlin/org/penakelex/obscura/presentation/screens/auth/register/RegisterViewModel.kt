@@ -15,6 +15,7 @@ import org.penakelex.obscura.domain.exception.ValidationException
 import org.penakelex.obscura.domain.usecase.auth.authentication.RegisterUseCase
 import org.penakelex.obscura.domain.validation.InputValidator
 import org.penakelex.obscura.domain.validation.ValidationError
+import org.penakelex.obscura.domain.validation.ValidationFields
 import org.penakelex.obscura.presentation.navigation.NavRoute
 import org.penakelex.obscura.presentation.navigation.Navigator
 import org.penakelex.obscura.presentation.util.error.UiError
@@ -39,16 +40,31 @@ class RegisterViewModel(
 
     fun onPasswordChange(password: String) {
         _uiState.update {
-            val confirmError =
-                if (it.confirmPassword.isNotBlank() && it.confirmPassword != password) {
+            val passwordError =
+                if (password.isNotBlank()) {
                     UiErrorMapper.mapForField(
-                        ValidationException(ValidationError.ConfirmPasswordMismatch()),
-                        "confirmPassword",
+                        ValidationException(
+                            listOfNotNull(InputValidator.validatePassword(password)),
+                        ),
+                        ValidationFields.PASSWORD,
                     )
                 } else {
                     null
                 }
-            it.copy(password = password, passwordError = null, confirmPasswordError = confirmError)
+            val confirmError =
+                if (it.confirmPassword.isNotBlank() && it.confirmPassword != password) {
+                    UiErrorMapper.mapForField(
+                        ValidationException(ValidationError.ConfirmPasswordMismatch()),
+                        ValidationFields.CONFIRM_PASSWORD,
+                    )
+                } else {
+                    null
+                }
+            it.copy(
+                password = password,
+                passwordError = passwordError,
+                confirmPasswordError = confirmError,
+            )
         }
     }
 
@@ -58,7 +74,7 @@ class RegisterViewModel(
                 if (confirmPassword.isNotBlank() && confirmPassword != it.password) {
                     UiErrorMapper.mapForField(
                         ValidationException(ValidationError.ConfirmPasswordMismatch()),
-                        "confirmPassword",
+                        ValidationFields.CONFIRM_PASSWORD,
                     )
                 } else {
                     null
@@ -74,7 +90,7 @@ class RegisterViewModel(
                     ValidationException(
                         listOfNotNull(InputValidator.validateDeviceInfo(deviceInfo)),
                     ),
-                    "deviceInfo",
+                    ValidationFields.DEVICE_INFO,
                 )
             state.copy(deviceInfo = deviceInfo, deviceInfoError = deviceInfoError)
         }
@@ -93,7 +109,7 @@ class RegisterViewModel(
                     confirmPasswordError =
                         UiErrorMapper.mapForField(
                             ValidationException(ValidationError.ConfirmPasswordMismatch()),
-                            "confirmPassword",
+                            ValidationFields.CONFIRM_PASSWORD,
                         ),
                 )
             }
@@ -130,10 +146,7 @@ class RegisterViewModel(
     }
 
     fun onBackClick() {
-        navigator.navigate(NavRoute.Main.NotesList) {
-            popUpTo(NavRoute.Auth.Register) { inclusive = true }
-            launchSingleTop = true
-        }
+        navigator.navigateBack()
     }
 
     private fun handleValidationErrors(e: ValidationException) {

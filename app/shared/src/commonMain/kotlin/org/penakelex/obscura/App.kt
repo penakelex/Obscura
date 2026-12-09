@@ -23,6 +23,8 @@ fun App() {
     val accountBootstrap: AccountBootstrapUseCase = koinInject()
 
     LaunchedEffect(Unit) {
+        guestCryptoManager.initializeDeviceKey()
+
         val session = tokenStorage.sessionFlow.value
 
         if (session != null) {

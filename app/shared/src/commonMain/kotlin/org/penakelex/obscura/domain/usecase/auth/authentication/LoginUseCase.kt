@@ -16,7 +16,6 @@ class LoginUseCase(
     private val authRepository: AuthRepository,
     private val cryptoProvider: CryptoProvider,
     private val keyDeriver: KeyDeriver,
-    private val migrateGuestNotesUseCase: MigrateGuestNotesUseCase,
     private val accountKeyStorage: AccountKeyStorage,
 ) {
     private val logger = Logger.withTag(LOG_TAG)
@@ -30,12 +29,6 @@ class LoginUseCase(
 
         val normalizedEmail = email.trim().lowercase()
 
-        val guestDecryption = migrateGuestNotesUseCase.decryptGuestNotes()
-
-        if (guestDecryption.notes.isNotEmpty()) {
-            logger.d { "Found ${guestDecryption.notes.size} guest note(s) to migrate" }
-        }
-
         val salt = Base64.decode(authRepository.getChallenge(normalizedEmail))
         val derived = keyDeriver.deriveKey(password, salt).toDerivedKeys()
 
@@ -48,7 +41,6 @@ class LoginUseCase(
 
         initializeCryptoOrLogout(derived.masterKey, keyset.encryptedKeyset)
         accountKeyStorage.saveMasterKey(derived.masterKey)
-        migrateGuestNotes(guestDecryption)
 
         logger.i { "User logged in: $normalizedEmail" }
     }
@@ -77,17 +69,6 @@ class LoginUseCase(
         } catch (_: CryptoException) {
             authRepository.logout()
             throw AuthException.KeysetDecryptionFailed()
-        }
-    }
-
-    private suspend fun migrateGuestNotes(
-        guestDecryption: MigrateGuestNotesUseCase.GuestDecryptionResult,
-    ) {
-        if (guestDecryption.notes.isNotEmpty() || guestDecryption.failedCount > 0) {
-            migrateGuestNotesUseCase.reEncryptAndSave(
-                notes = guestDecryption.notes,
-                decryptionFailedCount = guestDecryption.failedCount,
-            )
         }
     }
 

@@ -19,6 +19,8 @@ sealed interface UiError {
 
     data object CurrentPasswordBlank : UiError
 
+    data object CurrentPasswordInvalid : UiError
+
     data object PasswordsMatch : UiError
 
     data object ConfirmPasswordMismatch : UiError
